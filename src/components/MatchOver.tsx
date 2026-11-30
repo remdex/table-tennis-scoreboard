@@ -17,6 +17,16 @@ export default function MatchOver(props: MatchOverProps) {
       ? props.matchState.player1.name
       : props.matchState.player2.name;
 
+  const leftGames = () =>
+    props.matchState.swapped
+      ? { games: props.matchState.player2.games, testid: "player2-games" }
+      : { games: props.matchState.player1.games, testid: "player1-games" };
+
+  const rightGames = () =>
+    props.matchState.swapped
+      ? { games: props.matchState.player1.games, testid: "player1-games" }
+      : { games: props.matchState.player2.games, testid: "player2-games" };
+
   const startNewMatch = () => {
     // Clear timers if they exist
     if (autoRestartTimer) clearTimeout(autoRestartTimer);
@@ -89,16 +99,16 @@ export default function MatchOver(props: MatchOverProps) {
       <section class="flex px-4 max-w-2xl -mt-12 mx-auto justify-center space-x-8">
         <div
           class="text-[15rem] tracking-wider font-seven md:text-[21rem]"
-          data-testid="player1-games"
+          data-testid={leftGames().testid}
         >
-          {props.matchState.player1.games}
+          {leftGames().games}
         </div>
         <div class="text-[15rem] md:text-[21rem] font-seven">-</div>
         <div
           class="text-[15rem] font-seven tracking-wider md:text-[21rem]"
-          data-testid="player2-games"
+          data-testid={rightGames().testid}
         >
-          {props.matchState.player2.games}
+          {rightGames().games}
         </div>
       </section>
       <Show when={props.config.autoRestart}>

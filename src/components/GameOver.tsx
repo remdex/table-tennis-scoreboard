@@ -17,6 +17,16 @@ export default function GameOver(props: GameOverProps) {
       ? props.matchState.player1.name
       : props.matchState.player2.name;
 
+  const leftScore = () =>
+    props.matchState.swapped
+      ? { score: props.matchState.player2.score, testid: "player2-score" }
+      : { score: props.matchState.player1.score, testid: "player1-score" };
+
+  const rightScore = () =>
+    props.matchState.swapped
+      ? { score: props.matchState.player1.score, testid: "player1-score" }
+      : { score: props.matchState.player2.score, testid: "player2-score" };
+
   const startNewGame = () => {
     // Clear timers if they exist
     if (autoRestartTimer) clearTimeout(autoRestartTimer);
@@ -77,12 +87,12 @@ export default function GameOver(props: GameOverProps) {
         </h4>
       </div>
       <section class="flex px-4 max-w-2xl -mt-12 mx-auto justify-center space-x-8 font-bold">
-        <div class="text-[22rem] font-seven" data-testid="player1-score">
-          {props.matchState.player1.score}
+        <div class="text-[22rem] font-seven" data-testid={leftScore().testid}>
+          {leftScore().score}
         </div>
         <div class="text-[22rem] font-seven">-</div>
-        <div class="text-[22rem] font-seven" data-testid="player2-score">
-          {props.matchState.player2.score}
+        <div class="text-[22rem] font-seven" data-testid={rightScore().testid}>
+          {rightScore().score}
         </div>
       </section>
       <Show when={props.config.autoRestart}>
