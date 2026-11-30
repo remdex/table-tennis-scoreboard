@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:tasmota": "node scripts/build-tasmota.mjs",
+    "build:tasmota:nosound": "node scripts/build-tasmota.mjs --no-sound",
     "preview": "astro preview",
     "astro": "astro",
     "test:e2e": "playwright test"

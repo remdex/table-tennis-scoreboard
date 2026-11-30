@@ -57,6 +57,12 @@ export type BacklogEvent = {
   timestamp: string;
 };
 
+const isTasmotaBuild = import.meta.env?.PUBLIC_TASMOTA_BUILD === "1";
+const basePath = (import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/");
+const predefinedBacklogUrl =
+  import.meta.env?.PUBLIC_BACKLOG_URL ||
+  (isTasmotaBuild ? `${basePath}events` : undefined);
+
 export const defaultGameConfig: GameConfig = {
   matchLength: 5,
   winningScore: 11,
@@ -67,4 +73,5 @@ export const defaultGameConfig: GameConfig = {
   scoreCorrectionKey: "Tab",
   player1CorrectionKey: "1",
   player2CorrectionKey: "2",
+  backlogUrl: predefinedBacklogUrl,
 };

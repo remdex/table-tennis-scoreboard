@@ -1,16 +1,6 @@
 @import "tailwindcss";
 
 @layer theme {
-  @font-face {
-    font-family: "Sports World";
-    src: url("/fonts/Sports World-Regular.ttf");
-  }
-
-  @font-face {
-    font-family: "Seven Segment";
-    src: url("/fonts/Seven Segment.ttf") format("truetype");
-  }
-
   .font-sports {
     font-family: "Sports World", sans-serif;
   }

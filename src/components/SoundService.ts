@@ -44,7 +44,7 @@ export class SoundService {
       this.preloadedAudio = new Audio();
       this.preloadedAudio.preload = 'auto';
       this.preloadedAudio.volume = 1;
-      this.preloadedAudio.src = '/sound/scores.mp3';
+      this.preloadedAudio.src = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sound/scores.mp3`;
       this.preloadedAudio.load();
     } catch (error) {
       console.warn('Error preloading audio:', error);
@@ -114,7 +114,7 @@ export class SoundService {
       this.preloadedAudio = new Audio();
       this.preloadedAudio.preload = 'auto';
       this.preloadedAudio.volume = 1;
-      this.preloadedAudio.src = '/sound/scores.mp3';
+      this.preloadedAudio.src = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sound/scores.mp3`;
       
       // Wait for audio to be ready
       return new Promise((resolve, reject) => {

@@ -209,7 +209,7 @@ export default function Game() {
         <Menu>
           <ul class="min-w-24 text-center mb-2 bg-white border border-b-4 border-r-4 box-shadow border-black font-mono font-bold divide-y-2 divide-y-black">
             <li class="p-2">
-              <a href="/help" target="_blank" data-testid="help-button">
+              <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}help`} target="_blank" data-testid="help-button">
                 Help
               </a>
             </li>

@@ -415,7 +415,7 @@ export default function Setup(props: SetupProps) {
             </label>
             <div class="border-2 border-transparent focus-within:border-black">
               <input
-                type="url"
+                type="text"
                 name="backlogUrl"
                 value={props.config.backlogUrl || ""}
                 data-testid="backlog-url-input"
