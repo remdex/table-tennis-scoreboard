@@ -16,6 +16,7 @@ interface PlayerScoreProps {
   matchHasNotStarted: boolean;
   onChooseInitialServer?: Function;
   isChosenAsInitialServer: boolean;
+  onSwapSides?: Function;
 }
 
 export default function PlayerScore(props: PlayerScoreProps) {
@@ -135,7 +136,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
           )}
 
           {props.mode === GameMode.Game && props.matchHasNotStarted && (
-            <div class="flex justify-center mt-2">
+            <div class="flex flex-col items-center mt-2 gap-2">
               <button
                 class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
                 classList={{
@@ -148,6 +149,13 @@ export default function PlayerScore(props: PlayerScoreProps) {
                 data-testid={`${props.testid}-serve-button`}
               >
                 {props.isChosenAsInitialServer ? `${props.name} Will Serve` : `${props.name} Serves`}
+              </button>
+              <button
+                class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out bg-blue-300 border-blue-500"
+                onClick={() => props.onSwapSides?.()}
+                data-testid="swap-sides-button"
+              >
+                Swap Sides
               </button>
             </div>
           )}

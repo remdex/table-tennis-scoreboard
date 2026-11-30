@@ -5,6 +5,7 @@ export enum GameMode {
   Correction = 3,
   Setup = 4,
   SwitchingSides = 5,
+  SwitchingSidesBeforeMatch = 6,
 }
 
 // TODO: add config for showing swap ends reminder

@@ -79,7 +79,7 @@ export default function Game() {
         score: 0,
       },
     }));
-    if (config.switchSides) {
+    if (config.switchSides && !config.autoRestart) {
       setMode(GameMode.SwitchingSides);
       setTimeout(() => {
         setMode(GameMode.Game);
@@ -89,22 +89,42 @@ export default function Game() {
     }
   };
   const newMatch = () => {
-    setMode(GameMode.Game);
-    setMatchState((state) => ({
-      player1: {
-        name: state.player1.name,
-        score: 0,
-        games: 0,
-      },
-      player2: {
-        name: state.player2.name,
-        score: 0,
-        games: 0,
-      },
-      gameLog: [],
-      swapped: false,
-      initialServer: state.initialServer, // Preserve the previous initial server choice
-    }));
+    // Swap sides before new match if switchSides is enabled
+    if (config.switchSides) {
+      setMatchState((state) => ({
+        player1: {
+          name: state.player1.name,
+          score: 0,
+          games: 0,
+        },
+        player2: {
+          name: state.player2.name,
+          score: 0,
+          games: 0,
+        },
+        gameLog: [],
+        swapped: !state.swapped, // Toggle swapped for new match
+        initialServer: state.initialServer, // Preserve the previous initial server choice
+      }));
+      setMode(GameMode.SwitchingSidesBeforeMatch);
+    } else {
+      setMatchState((state) => ({
+        player1: {
+          name: state.player1.name,
+          score: 0,
+          games: 0,
+        },
+        player2: {
+          name: state.player2.name,
+          score: 0,
+          games: 0,
+        },
+        gameLog: [],
+        swapped: false,
+        initialServer: state.initialServer, // Preserve the previous initial server choice
+      }));
+      setMode(GameMode.Game);
+    }
   };
 
   return (
@@ -116,7 +136,8 @@ export default function Game() {
         "bg-green-700":
           mode() === GameMode.GameOver ||
           mode() === GameMode.MatchOver ||
-          mode() === GameMode.SwitchingSides,
+          mode() === GameMode.SwitchingSides ||
+          mode() === GameMode.SwitchingSidesBeforeMatch,
         "bg-yellow-500": mode() === GameMode.Setup,
       }}
       id="main-content"
@@ -133,13 +154,17 @@ export default function Game() {
               config={config}
               matchState={matchState}
               newGame={newGame}
+              onSwapSides={() => setMatchState((state) => ({ ...state, swapped: !state.swapped }))}
             />
           </Match>
           <Match when={mode() === GameMode.GameOver}>
             <GameOver matchState={matchState} config={config} newGame={newGame} />
           </Match>
           <Match when={mode() === GameMode.SwitchingSides}>
-            <SwitchingSides setMode={setMode} />
+            <SwitchingSides setMode={setMode} isBeforeMatch={false} setMatchState={setMatchState} config={config} />
+          </Match>
+          <Match when={mode() === GameMode.SwitchingSidesBeforeMatch}>
+            <SwitchingSides setMode={setMode} isBeforeMatch={true} setMatchState={setMatchState} config={config} />
           </Match>
           <Match when={mode() === GameMode.MatchOver}>
             <MatchOver newMatch={newMatch} matchState={matchState} config={config} />

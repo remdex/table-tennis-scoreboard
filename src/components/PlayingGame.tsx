@@ -19,6 +19,7 @@ interface PlayingGameProps {
   matchState: MatchState;
   setMatchState: Setter<MatchState>;
   newGame: () => void;
+  onSwapSides: () => void;
 }
 
 interface SidePlayer {
@@ -424,6 +425,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         matchHasNotStarted={matchHasNotStarted()}
         onChooseInitialServer={leftPlayer().onChooseInitialServer}
         isChosenAsInitialServer={leftPlayer().isChosenAsInitialServer}
+        onSwapSides={props.onSwapSides}
         testid="left"
       />
       <PlayerScore
@@ -440,6 +442,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         matchHasNotStarted={matchHasNotStarted()}
         onChooseInitialServer={rightPlayer().onChooseInitialServer}
         isChosenAsInitialServer={rightPlayer().isChosenAsInitialServer}
+        onSwapSides={props.onSwapSides}
         testid="right"
       />
     </main>
