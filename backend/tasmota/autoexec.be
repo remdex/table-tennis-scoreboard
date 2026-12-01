@@ -89,11 +89,16 @@ class TableTennis
   end
 
   def push_event(ev_type)
-    # Include a monotonic sequence suffix so rapid presses within the same second
-    # are never filtered out by BacklogService's timestamp comparison.
-    self.seq = (self.seq + 1) % 1000
-    var ts = tasmota.strftime("%Y-%m-%d %H:%M:%S", tasmota.rtc()['local'])
-    ts = string.format("%s.%03d", ts, self.seq)
+    # Strictly increasing timestamp even without internet/NTP sync.
+    # Uses real clock when NTP-synced, or uptime millis when offline.
+    self.seq += 1
+    var now = tasmota.rtc()['local']
+    var ts = ""
+    if now != nil && now > 1000000000
+      ts = string.format("%s.%06d", tasmota.strftime("%Y-%m-%d %H:%M:%S", now), self.seq % 1000000)
+    else
+      ts = string.format("0000-%012d.%06d", tasmota.millis(), self.seq % 1000000)
+    end
 
     # Event type 5 (RestartGame) clears queued events
     if ev_type == 5

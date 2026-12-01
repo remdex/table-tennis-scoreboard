@@ -81,6 +81,7 @@ test.describe("setup mode", () => {
       await page.getByTestId("player1-name-input").fill("New Name");
       await page.getByTestId("setup-done-button").click();
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await expect(page.getByTestId("left-name")).toContainText("New Name");
       await expect(page.getByTestId("left-correction-button")).toContainText(
@@ -100,6 +101,7 @@ test.describe("setup mode", () => {
       await page.getByTestId("player2-name-input").fill("New Name");
       await page.getByTestId("setup-done-button").click();
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await expect(page.getByTestId("right-name")).toContainText("New Name");
       await expect(page.getByTestId("right-correction-button")).toContainText(
@@ -153,6 +155,7 @@ test.describe("setup mode", () => {
       await page.getByTestId("player1-keybind-button").click();
       await page.keyboard.press("a");
       await page.getByTestId("setup-done-button").click();
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await expect(page.getByTestId("left-score")).toContainText("2");
       await page.keyboard.press("a");
@@ -166,17 +169,18 @@ test.describe("setup mode", () => {
       await page.getByTestId("player2-keybind-button").click();
       await page.keyboard.press("a");
       await page.getByTestId("setup-done-button").click();
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await expect(page.getByTestId("right-score")).toContainText("2");
       await page.keyboard.press("a");
       await expect(page.getByTestId("right-score")).toContainText("1");
     });
     test("can change correction keybind", async ({ page }) => {
-      await expect(page.getByTestId("correction-button")).toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-button")).toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).not.toBeVisible();
       await page.keyboard.press(defaultGameConfig.scoreCorrectionKey);
-      await expect(page.getByTestId("correction-button")).not.toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).toBeVisible();
+      await expect(page.getByTestId("left-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).toBeVisible();
       await page.keyboard.press(defaultGameConfig.scoreCorrectionKey);
 
       await page.getByTestId("menu-button").click();
@@ -185,18 +189,18 @@ test.describe("setup mode", () => {
       await page.keyboard.press("c");
       await page.getByTestId("setup-done-button").click();
 
-      await expect(page.getByTestId("correction-button")).toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-button")).toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).not.toBeVisible();
       await page.keyboard.press("c");
-      await expect(page.getByTestId("correction-button")).not.toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).toBeVisible();
+      await expect(page.getByTestId("left-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).toBeVisible();
       await page.keyboard.press("c");
 
-      await expect(page.getByTestId("correction-button")).toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-button")).toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).not.toBeVisible();
       await page.keyboard.press(defaultGameConfig.scoreCorrectionKey);
-      await expect(page.getByTestId("correction-button")).toBeVisible();
-      await expect(page.getByTestId("end-correction-button")).not.toBeVisible();
+      await expect(page.getByTestId("left-button")).toBeVisible();
+      await expect(page.getByTestId("left-correction-button")).not.toBeVisible();
     });
   });
 
@@ -238,6 +242,51 @@ test.describe("setup mode", () => {
 
       await expect(page.getByTestId("winner-text")).toBeVisible();
       await expect(page.getByTestId("match-end-screen")).toBeVisible();
+    });
+
+    test("hides games UI when match length is 1", async ({ page }) => {
+      await expect(page.getByTestId("left-games")).toBeVisible();
+      await expect(page.getByTestId("right-games")).toBeVisible();
+
+      await page.getByTestId("menu-button").click();
+      await page.getByTestId("setup-button").click();
+      await page.getByTestId("match-length-input").fill("1");
+      await page.getByTestId("setup-done-button").click();
+
+      await expect(page.getByTestId("left-games")).not.toBeVisible();
+      await expect(page.getByTestId("right-games")).not.toBeVisible();
+      await expect(page.getByTestId("left-score")).toBeVisible();
+      await expect(page.getByTestId("right-score")).toBeVisible();
+
+      await setSideScore(page, "right", 5);
+      await setSideScore(page, "left", 11);
+      await expect(page.getByTestId("match-end-screen")).toBeVisible();
+      await expect(page.getByTestId("player1-score")).toContainText("11");
+      await expect(page.getByTestId("player2-score")).toContainText("5");
+    });
+
+    test("can hide score buttons and click score number directly", async ({ page }) => {
+      await expect(page.getByTestId("left-button")).toBeVisible();
+      await expect(page.getByTestId("right-button")).toBeVisible();
+
+      await page.getByTestId("menu-button").click();
+      await page.getByTestId("setup-button").click();
+      await page.getByTestId("show-score-buttons-input").uncheck();
+      await page.getByTestId("setup-done-button").click();
+
+      await expect(page.getByTestId("left-button")).not.toBeVisible();
+      await expect(page.getByTestId("right-button")).not.toBeVisible();
+
+      await page.getByTestId("left-score").click();
+      await expect(page.getByTestId("left-score")).toContainText("1");
+      await page.getByTestId("right-score").click();
+      await expect(page.getByTestId("right-score")).toContainText("1");
+
+      await page.getByTestId("menu-button").click();
+      await page.getByTestId("correction-button").click();
+      await expect(page.getByTestId("left-correction-button")).not.toBeVisible();
+      await page.getByTestId("left-score").click();
+      await expect(page.getByTestId("left-score")).toContainText("0");
     });
   });
 

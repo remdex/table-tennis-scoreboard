@@ -1,6 +1,12 @@
 # build output
 dist/
 dist-tasmota/
+backend/esp32c6/build/
+backend/esp32c6/managed_components/
+backend/esp32c6/sdkconfig
+backend/esp32c6/sdkconfig.old
+backend/esp32c6/web/
+backend/esp32c6/*.bin
 
 # generated types
 .astro/

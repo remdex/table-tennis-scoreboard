@@ -21,6 +21,7 @@ export type GameConfig = {
   player1CorrectionKey: string;
   player2CorrectionKey: string;
   autoRestart: boolean;
+  showScoreButtons: boolean;
   backlogUrl?: string;
 };
 
@@ -68,6 +69,7 @@ export const defaultGameConfig: GameConfig = {
   winningScore: 11,
   switchSides: true,
   autoRestart: false,
+  showScoreButtons: true,
   player1Key: "ArrowLeft",
   player2Key: "ArrowRight",
   scoreCorrectionKey: "Tab",

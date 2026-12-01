@@ -409,11 +409,15 @@ export default function PlayingGame(props: PlayingGameProps) {
     }
   });
 
+  const showGames = () => props.config.matchLength > 1;
+
   return (
     <main class="grid grid-cols-2">
       <PlayerScore
         mode={props.mode}
         showBorder={true}
+        showGames={showGames()}
+        showScoreButtons={props.config.showScoreButtons}
         name={leftPlayer().name}
         reverse={false}
         score={leftPlayer().score}
@@ -431,6 +435,8 @@ export default function PlayingGame(props: PlayingGameProps) {
       <PlayerScore
         mode={props.mode}
         showBorder={false}
+        showGames={showGames()}
+        showScoreButtons={props.config.showScoreButtons}
         name={rightPlayer().name}
         reverse={true}
         score={rightPlayer().score}

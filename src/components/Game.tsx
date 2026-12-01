@@ -181,33 +181,33 @@ export default function Game() {
         </Switch>
       </div>
 
-      <div id="correction" class="fixed bottom-0 left-0 mb-4 ml-4">
-        <Switch fallback={<div></div>}>
-          <Match when={mode() === GameMode.Game}>
-            <button
-              class="py-2 px-4 font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l selectable"
-              data-testid="correction-button"
-              title="Correct a scoring mistake"
-              onClick={() => setMode(GameMode.Correction)}
-            >
-              Correction
-            </button>
-          </Match>
-          <Match when={mode() === GameMode.Correction}>
-            <button
-              class="py-2 px-4 font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l selectable"
-              onClick={() => setMode(GameMode.Game)}
-              title="Correct a scoring mistake"
-              data-testid="end-correction-button"
-            >
-              Correction Complete
-            </button>
-          </Match>
-        </Switch>
-      </div>
       <Show when={mode() !== GameMode.Setup}>
         <Menu>
           <ul class="min-w-24 text-center mb-2 bg-white border border-b-4 border-r-4 box-shadow border-black font-mono font-bold divide-y-2 divide-y-black">
+            <Show when={mode() === GameMode.Game}>
+              <li class="p-2">
+                <button
+                  class="cursor-pointer whitespace-nowrap"
+                  data-testid="correction-button"
+                  title="Correct a scoring mistake"
+                  onClick={() => setMode(GameMode.Correction)}
+                >
+                  Correction
+                </button>
+              </li>
+            </Show>
+            <Show when={mode() === GameMode.Correction}>
+              <li class="p-2">
+                <button
+                  class="cursor-pointer whitespace-nowrap"
+                  onClick={() => setMode(GameMode.Game)}
+                  title="Correct a scoring mistake"
+                  data-testid="end-correction-button"
+                >
+                  Correction Complete
+                </button>
+              </li>
+            </Show>
             <li class="p-2">
               <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}help`} target="_blank" data-testid="help-button">
                 Help

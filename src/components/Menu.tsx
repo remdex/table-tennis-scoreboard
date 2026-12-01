@@ -45,14 +45,15 @@ export default function Menu(props: PropsWithChildren) {
         ref={buttonRef}
         id="menu-button"
         data-testid="menu-button"
+        aria-label="Menu"
+        title="Menu"
         onClick={() => {
           setOpen((prev) => !prev);
           buttonRef.blur();
         }}
-        class="py-2 px-4 flex items-center font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t  border-l selectable"
+        class="p-2 flex items-center justify-center font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l selectable"
       >
-        Menu
-        <span class="material-symbols--menu size-6 ml-1 -mt-0.5 -mr-2"></span>
+        <span class="material-symbols--menu size-6"></span>
       </button>
     </div>
   );

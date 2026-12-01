@@ -17,15 +17,29 @@ export default function MatchOver(props: MatchOverProps) {
       ? props.matchState.player1.name
       : props.matchState.player2.name;
 
-  const leftGames = () =>
-    props.matchState.swapped
-      ? { games: props.matchState.player2.games, testid: "player2-games" }
-      : { games: props.matchState.player1.games, testid: "player1-games" };
+  const isSingleGameMatch = () => props.config.matchLength <= 1;
 
-  const rightGames = () =>
-    props.matchState.swapped
-      ? { games: props.matchState.player1.games, testid: "player1-games" }
-      : { games: props.matchState.player2.games, testid: "player2-games" };
+  const leftResult = () => {
+    if (isSingleGameMatch()) {
+      return props.matchState.swapped
+        ? { value: props.matchState.player2.score, testid: "player2-score" }
+        : { value: props.matchState.player1.score, testid: "player1-score" };
+    }
+    return props.matchState.swapped
+      ? { value: props.matchState.player2.games, testid: "player2-games" }
+      : { value: props.matchState.player1.games, testid: "player1-games" };
+  };
+
+  const rightResult = () => {
+    if (isSingleGameMatch()) {
+      return props.matchState.swapped
+        ? { value: props.matchState.player1.score, testid: "player1-score" }
+        : { value: props.matchState.player2.score, testid: "player2-score" };
+    }
+    return props.matchState.swapped
+      ? { value: props.matchState.player1.games, testid: "player1-games" }
+      : { value: props.matchState.player2.games, testid: "player2-games" };
+  };
 
   const startNewMatch = () => {
     // Clear timers if they exist
@@ -93,22 +107,22 @@ export default function MatchOver(props: MatchOverProps) {
       </header>
       <div class="flex justify-center w-full text-center mt-6">
         <h4 class="text-4xl font-normal font-sports px-4 border-b-4 border-black pb-2 tracking-wider">
-          Final Standing
+          {isSingleGameMatch() ? "Final Score" : "Final Standing"}
         </h4>
       </div>
       <section class="flex px-4 max-w-2xl -mt-12 mx-auto justify-center space-x-8">
         <div
           class="text-[15rem] tracking-wider font-seven md:text-[21rem]"
-          data-testid={leftGames().testid}
+          data-testid={leftResult().testid}
         >
-          {leftGames().games}
+          {leftResult().value}
         </div>
         <div class="text-[15rem] md:text-[21rem] font-seven">-</div>
         <div
           class="text-[15rem] font-seven tracking-wider md:text-[21rem]"
-          data-testid={rightGames().testid}
+          data-testid={rightResult().testid}
         >
-          {rightGames().games}
+          {rightResult().value}
         </div>
       </section>
       <Show when={props.config.autoRestart}>

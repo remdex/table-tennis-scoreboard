@@ -130,12 +130,14 @@ export default function Setup(props: SetupProps) {
 
     const switchSides = data.get("switchSides") === "on" || false;
     const autoRestart = data.get("autoRestart") === "on" || false;
+    const showScoreButtons = data.get("showScoreButtons") === "on" || false;
     const backlogUrl = data.get("backlogUrl") as string || undefined;
     const nextConfig = {
       matchLength,
       winningScore,
       switchSides,
       autoRestart,
+      showScoreButtons,
       backlogUrl,
       scoreCorrectionKey: scoreCorrectionKey(),
       player1Key: player1Key(),
@@ -368,6 +370,36 @@ export default function Setup(props: SetupProps) {
             <p class="font-mono">
               When enabled, games and matches will automatically restart after 5 seconds.
               Disable this if you want to manually control when to start the next game or match.
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            Score Buttons
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="showScoreButtons"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>Show Score Buttons?</span>
+              <input
+                type="checkbox"
+                id="showScoreButtons"
+                name="showScoreButtons"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="show-score-buttons-input"
+                checked={props.config.showScoreButtons}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              More info
+            </summary>
+            <p class="font-mono">
+              Show or hide the score buttons below each score. You can always
+              click the score number itself to add or subtract points.
             </p>
           </details>
         </div>
