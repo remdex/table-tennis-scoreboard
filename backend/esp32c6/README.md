@@ -27,13 +27,13 @@ esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16
 ---
 
 ## Step 2: First-Boot Wi-Fi Setup
-1. On first boot (no Wi-Fi saved yet), the ESP32-C6 creates a setup Wi-Fi network:
-   - **SSID:** `TableTennis-Setup`
-   - **Password:** `tennis1234`
+1. On first boot (no Wi-Fi saved yet), the ESP32-C6 creates an open (passwordless) setup Wi-Fi network:
+   - **SSID:** `TableTennis-Setup` (no password)
 2. Connect your phone/iPad/PC to `TableTennis-Setup` and open **`http://192.168.4.1/`**.
-3. Enter your **Wi-Fi 1 (Home Wi-Fi)** and optionally **Wi-Fi 2 (Phone Hotspot)** for away-from-home games, then click **Save Wi-Fi & Reboot**.
+3. **Bookmark the unique IP lookup link** shown on the page (e.g. `https://tt.qu.lt/ip.php?h=<device-hash>`). Every time the ESP32-C6 connects to Wi-Fi, it automatically reports its local IP to this URL (editable or clearable in the form).
+4. Enter your **Wi-Fi 1 (Home Wi-Fi)** and optionally **Wi-Fi 2 (Phone Hotspot)** for away-from-home games, then click **Save Wi-Fi & Reboot**.
 
-*(To reset Wi-Fi anytime later, hold the ESP32-C6's **BOOT** button on GPIO9 for 3 seconds.)*
+*(To find the device offline on Apple/Windows/Linux devices, you can also open **`http://tabletennis.local/tennis/`** via mDNS. To reset Wi-Fi anytime later, hold the ESP32-C6's **BOOT** button on GPIO9 for 3 seconds.)*
 
 ---
 
@@ -48,11 +48,35 @@ esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16
 
 ---
 
-## Step 4: Play!
+## Step 4: Play (Local Scoreboard or Third-Party URL)
+
+### Option A: Local Scoreboard (Default)
 Open **`http://<esp32-ip>/tennis/`** on your iPad/TV/phone:
 - **Single press** → +1 point
 - **Double press** → −1 point (correction)
 - **Long press (hold)** → New / Restart game
+
+### Option B: Third-Party URL / Webhook Mode
+In **`http://<esp32-ip>/tennis/config`**, you can set a **Third-Party URL** (e.g. `https://example.com/payload.php` or `https://example.com/hook/{type}`):
+- Button clicks are sent immediately via **HTTP(S) GET** (`?type=1..5`, or replacing `{type}` if present) instead of being stored locally.
+- **SSL certificates are ignored** (self-signed/custom HTTPS certs work out of the box).
+- **Maximum 5 seconds** total timeout for connecting and sending the request.
+- **No local backlog** of button clicks is stored (and clicks arriving while a request is already in flight are not queued).
+- Clear the URL in `/tennis/config` at any time to switch back to the local scoreboard.
+
+---
+
+## Board LED Status Indicators (Onboard RGB LED on GPIO 8)
+
+| Scenario | LED Behavior |
+| --- | --- |
+| **Booting** | **Solid Yellow** |
+| **Access Point mode** (waiting for Wi-Fi setup on `TableTennis-Setup`) | **Slow Blinking Blue** (0.5 s on / 0.5 s off) |
+| **Connecting to Wi-Fi** (or reconnecting after disconnect) | **Blinking Cyan** (0.25 s on / 0.25 s off) |
+| **Zigbee Pairing mode** (permit join open) | **Fast Blinking Purple** (0.15 s on / 0.15 s off) |
+| **Connected to Wi-Fi & waiting for button click** | **Off** |
+| **Zigbee button click** (local mode) | **Brief Green Blink** (~180 ms) |
+| **Sending third-party URL request** | **Solid Green** while connecting & sending (max 5 s), then **Off** |
 
 ---
 

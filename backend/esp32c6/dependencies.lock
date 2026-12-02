@@ -19,6 +19,16 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.9
+  espressif/mdns:
+    component_hash: 3ec0af5f6bce310512e90f482388d21cc7c0e99668172d2f895356165fc6f7c5
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.8.2
   idf:
     source:
       type: idf
@@ -36,7 +46,8 @@ dependencies:
 direct_dependencies:
 - espressif/esp-zboss-lib
 - espressif/esp-zigbee-lib
+- espressif/mdns
 - joltwallet/littlefs
-manifest_hash: 1b0f6dae01fc011f5fbbd769bc93d2f1b79bbb8916ccca297358dce905ea5b22
+manifest_hash: 1a16f948806091c6d1587df488e85db13a873a6b89b9818417687025532c6849
 target: esp32c6
 version: 2.0.0

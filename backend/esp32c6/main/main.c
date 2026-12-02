@@ -7,11 +7,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
+#include "freertos/queue.h"
 #include "freertos/event_groups.h"
 
 #include "esp_log.h"
 #include "esp_err.h"
 #include "esp_system.h"
+#include "esp_random.h"
 #include "esp_timer.h"
 #include "esp_event.h"
 #include "esp_netif.h"
@@ -19,9 +21,12 @@
 #include "esp_coexist.h"
 #include "esp_littlefs.h"
 #include "esp_http_server.h"
+#include "esp_http_client.h"
+#include "mdns.h"
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "driver/gpio.h"
+#include "driver/rmt_tx.h"
 
 #include "esp_zigbee_core.h"
 #include "ha/esp_zigbee_ha_standard.h"
@@ -31,13 +36,17 @@
 static const char *TAG = "TT_C6";
 
 #define BOOT_BUTTON_GPIO      GPIO_NUM_9
+#define STATUS_LED_GPIO       GPIO_NUM_8
 #define SETUP_AP_SSID         "TableTennis-Setup"
-#define SETUP_AP_PASS         "tennis1234"
 #define ZB_ENDPOINT_ID        1
 #define MAX_EVENTS            32
 #define MAX_ID_LEN            32
 #define TT_MAX_SSID_LEN       33
 #define TT_MAX_PASS_LEN       65
+#define TT_MAX_URL_LEN        256
+#define TT_HASH_LEN           17
+#define WEBHOOK_TIMEOUT_MS    5000
+#define DEFAULT_IP_NOTIFY_URL "https://tt.qu.lt/ip.php?h={hash}&ip={ip}"
 
 #define WIFI_CONNECTED_BIT    BIT0
 #define WIFI_FAIL_BIT         BIT1
@@ -49,6 +58,8 @@ typedef struct {
 
 static SemaphoreHandle_t s_lock = NULL;
 static EventGroupHandle_t s_wifi_ev = NULL;
+static QueueHandle_t s_webhook_q = NULL;
+static QueueHandle_t s_ip_notify_q = NULL;
 
 static tt_event_t s_events[MAX_EVENTS];
 static int s_event_count = 0;
@@ -58,16 +69,129 @@ static char s_p1_btn[MAX_ID_LEN] = "";
 static char s_p2_btn[MAX_ID_LEN] = "";
 static char s_last_btn[MAX_ID_LEN] = "";
 static char s_last_action[16] = "";
+static char s_last_joined_btn[MAX_ID_LEN] = "";
 
 static char s_ssid1[TT_MAX_SSID_LEN] = "";
 static char s_pass1[TT_MAX_PASS_LEN] = "";
 static char s_ssid2[TT_MAX_SSID_LEN] = "";
 static char s_pass2[TT_MAX_PASS_LEN] = "";
+static char s_webhook_url[TT_MAX_URL_LEN] = "";
+static char s_ip_hash[TT_HASH_LEN] = "";
+static char s_ip_url[TT_MAX_URL_LEN] = DEFAULT_IP_NOTIFY_URL;
 
 static bool s_setup_ap_mode = false;
 static bool s_zb_started = false;
+static uint8_t s_zb_channel = 0;
+static uint16_t s_zb_pan_id = 0;
 static int s_wifi_retries = 0;
 static int s_current_ap = 1;
+static esp_timer_handle_t s_wifi_reconnect_timer = NULL;
+static bool s_coex_zb_boost = false;
+
+/* ---------- Status LED (WS2812 RGB on GPIO 8) ---------- */
+
+static volatile bool s_booting = true;
+static volatile bool s_wifi_connected = false;
+static volatile bool s_http_busy = false;
+static volatile int64_t s_pairing_until_us = 0;
+static volatile int64_t s_blink_until_us = 0;
+
+static rmt_channel_handle_t s_led_chan = NULL;
+static rmt_encoder_handle_t s_led_enc = NULL;
+static uint8_t s_last_r = 255, s_last_g = 255, s_last_b = 255;
+
+static void led_set_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    if (!s_led_chan || !s_led_enc) return;
+    if (r == s_last_r && g == s_last_g && b == s_last_b) return;
+    s_last_r = r;
+    s_last_g = g;
+    s_last_b = b;
+
+    /* WS2812 expects GRB byte order */
+    static uint8_t grb[3];
+    grb[0] = g;
+    grb[1] = r;
+    grb[2] = b;
+    rmt_transmit_config_t tx_cfg = {
+        .loop_count = 0,
+    };
+    if (rmt_transmit(s_led_chan, s_led_enc, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
+        rmt_tx_wait_all_done(s_led_chan, pdMS_TO_TICKS(50));
+    }
+}
+
+static void led_init(void) {
+    rmt_tx_channel_config_t chan_cfg = {
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .gpio_num = STATUS_LED_GPIO,
+        .mem_block_symbols = 64,
+        .resolution_hz = 10 * 1000 * 1000, /* 10 MHz (0.1 us/tick) */
+        .trans_queue_depth = 4,
+    };
+    if (rmt_new_tx_channel(&chan_cfg, &s_led_chan) != ESP_OK) {
+        ESP_LOGW(TAG, "Failed to init RMT LED channel");
+        return;
+    }
+
+    rmt_bytes_encoder_config_t enc_cfg = {
+        .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },
+        .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },
+        .flags.msb_first = 1,
+    };
+    if (rmt_new_bytes_encoder(&enc_cfg, &s_led_enc) != ESP_OK) {
+        ESP_LOGW(TAG, "Failed to init RMT LED encoder");
+        return;
+    }
+
+    rmt_enable(s_led_chan);
+    /* Indicate booting immediately: solid yellow */
+    led_set_rgb(40, 30, 0);
+}
+
+static void led_trigger_click_blink(void) {
+    s_blink_until_us = esp_timer_get_time() + 180000LL; /* 180 ms green blink */
+}
+
+static void led_task(void *arg) {
+    while (1) {
+        int64_t now = esp_timer_get_time();
+        uint32_t ms = (uint32_t)(now / 1000ULL);
+
+        if (s_coex_zb_boost && now >= s_pairing_until_us) {
+            s_coex_zb_boost = false;
+            esp_coex_preference_set(ESP_COEX_PREFER_BALANCE);
+            ESP_LOGI(TAG, "Zigbee pairing window ended; restored balanced RF coexistence");
+        }
+
+        if (s_http_busy) {
+            /* Sending third-party HTTP(S) request: solid green */
+            led_set_rgb(0, 50, 0);
+        } else if (now < s_blink_until_us) {
+            /* Zigbee button click feedback: brief bright green blink */
+            led_set_rgb(0, 60, 0);
+        } else if (s_booting) {
+            /* Booting: solid yellow */
+            led_set_rgb(40, 30, 0);
+        } else if (s_setup_ap_mode) {
+            /* Access Point mode waiting for Wi-Fi setup: slow blinking blue (500ms) */
+            if (((ms / 500) & 1) == 0) led_set_rgb(0, 0, 50);
+            else led_set_rgb(0, 0, 0);
+        } else if (now < s_pairing_until_us) {
+            /* Zigbee pairing mode: fast blinking purple (150ms) */
+            if (((ms / 150) & 1) == 0) led_set_rgb(45, 0, 45);
+            else led_set_rgb(0, 0, 0);
+        } else if (!s_wifi_connected) {
+            /* Connecting to Wi-Fi: medium blinking cyan (250ms) */
+            if (((ms / 250) & 1) == 0) led_set_rgb(0, 35, 45);
+            else led_set_rgb(0, 0, 0);
+        } else {
+            /* Connected to Wi-Fi and waiting for button click: LED off */
+            led_set_rgb(0, 0, 0);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+}
 
 /* ---------- NVS Config Helpers ---------- */
 
@@ -78,18 +202,48 @@ static void nvs_load_str(nvs_handle_t h, const char *key, char *out, size_t max_
     }
 }
 
+static void save_config(void);
+
+static void generate_ip_hash(char *out, size_t max_len) {
+    uint8_t rnd[8];
+    esp_fill_random(rnd, sizeof(rnd));
+    snprintf(out, max_len, "%02x%02x%02x%02x%02x%02x%02x%02x",
+             rnd[0], rnd[1], rnd[2], rnd[3], rnd[4], rnd[5], rnd[6], rnd[7]);
+}
+
 static void load_config(void) {
+    bool need_save = false;
     nvs_handle_t h;
-    if (nvs_open("tt_cfg", NVS_READONLY, &h) != ESP_OK) {
-        return;
+    if (nvs_open("tt_cfg", NVS_READONLY, &h) == ESP_OK) {
+        nvs_load_str(h, "p1_btn", s_p1_btn, sizeof(s_p1_btn));
+        nvs_load_str(h, "p2_btn", s_p2_btn, sizeof(s_p2_btn));
+        nvs_load_str(h, "ssid1", s_ssid1, sizeof(s_ssid1));
+        nvs_load_str(h, "pass1", s_pass1, sizeof(s_pass1));
+        nvs_load_str(h, "ssid2", s_ssid2, sizeof(s_ssid2));
+        nvs_load_str(h, "pass2", s_pass2, sizeof(s_pass2));
+        nvs_load_str(h, "webhook", s_webhook_url, sizeof(s_webhook_url));
+        nvs_load_str(h, "ip_hash", s_ip_hash, sizeof(s_ip_hash));
+
+        size_t len = sizeof(s_ip_url);
+        if (nvs_get_str(h, "ip_url", s_ip_url, &len) != ESP_OK) {
+            strncpy(s_ip_url, DEFAULT_IP_NOTIFY_URL, sizeof(s_ip_url) - 1);
+            s_ip_url[sizeof(s_ip_url) - 1] = '\0';
+            need_save = true;
+        }
+        nvs_close(h);
+    } else {
+        strncpy(s_ip_url, DEFAULT_IP_NOTIFY_URL, sizeof(s_ip_url) - 1);
+        s_ip_url[sizeof(s_ip_url) - 1] = '\0';
+        need_save = true;
     }
-    nvs_load_str(h, "p1_btn", s_p1_btn, sizeof(s_p1_btn));
-    nvs_load_str(h, "p2_btn", s_p2_btn, sizeof(s_p2_btn));
-    nvs_load_str(h, "ssid1", s_ssid1, sizeof(s_ssid1));
-    nvs_load_str(h, "pass1", s_pass1, sizeof(s_pass1));
-    nvs_load_str(h, "ssid2", s_ssid2, sizeof(s_ssid2));
-    nvs_load_str(h, "pass2", s_pass2, sizeof(s_pass2));
-    nvs_close(h);
+
+    if (s_ip_hash[0] == '\0') {
+        generate_ip_hash(s_ip_hash, sizeof(s_ip_hash));
+        need_save = true;
+    }
+    if (need_save) {
+        save_config();
+    }
 }
 
 static void save_config(void) {
@@ -103,8 +257,200 @@ static void save_config(void) {
     nvs_set_str(h, "pass1", s_pass1);
     nvs_set_str(h, "ssid2", s_ssid2);
     nvs_set_str(h, "pass2", s_pass2);
+    nvs_set_str(h, "webhook", s_webhook_url);
+    nvs_set_str(h, "ip_hash", s_ip_hash);
+    nvs_set_str(h, "ip_url", s_ip_url);
     nvs_commit(h);
     nvs_close(h);
+}
+
+/* ---------- IP Check-in Callback & mDNS ---------- */
+
+static void build_ip_notify_url(char *out, size_t out_len, const char *tpl,
+                                const char *hash, const char *ip) {
+    char tmp[TT_MAX_URL_LEN + 64];
+    const char *p = tpl;
+    size_t di = 0;
+    bool replaced_ip = false;
+
+    while (*p && di + 1 < sizeof(tmp)) {
+        if (strncmp(p, "{hash}", 6) == 0) {
+            di += snprintf(tmp + di, sizeof(tmp) - di, "%s", hash);
+            p += 6;
+        } else if (strncmp(p, "{ip}", 4) == 0) {
+            di += snprintf(tmp + di, sizeof(tmp) - di, "%s", ip);
+            p += 4;
+            replaced_ip = true;
+        } else {
+            tmp[di++] = *p++;
+        }
+    }
+    tmp[di] = '\0';
+
+    if (replaced_ip) {
+        snprintf(out, out_len, "%s", tmp);
+    } else if (strchr(tmp, '?') != NULL) {
+        snprintf(out, out_len, "%s&ip=%s", tmp, ip);
+    } else {
+        snprintf(out, out_len, "%s?ip=%s", tmp, ip);
+    }
+}
+
+static void ip_notify_task(void *arg) {
+    char ip_str[16];
+    while (1) {
+        if (xQueueReceive(s_ip_notify_q, ip_str, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+
+        char tpl[TT_MAX_URL_LEN] = "";
+        char hash[TT_HASH_LEN] = "";
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        strncpy(tpl, s_ip_url, sizeof(tpl) - 1);
+        strncpy(hash, s_ip_hash, sizeof(hash) - 1);
+        xSemaphoreGive(s_lock);
+
+        if (tpl[0] == '\0') {
+            continue;
+        }
+
+        char full_url[TT_MAX_URL_LEN + 64];
+        build_ip_notify_url(full_url, sizeof(full_url), tpl, hash, ip_str);
+
+        esp_http_client_config_t cfg = {
+            .url = full_url,
+            .method = HTTP_METHOD_GET,
+            .timeout_ms = WEBHOOK_TIMEOUT_MS,
+            .skip_cert_common_name_check = true,
+            .cert_pem = NULL,
+            .crt_bundle_attach = NULL,
+            .disable_auto_redirect = false,
+            .max_redirection_count = 3,
+        };
+
+        esp_http_client_handle_t client = esp_http_client_init(&cfg);
+        if (client) {
+            int64_t start_us = esp_timer_get_time();
+            esp_err_t err = esp_http_client_open(client, 0);
+            if (err == ESP_OK) {
+                int rem_ms = WEBHOOK_TIMEOUT_MS - (int)((esp_timer_get_time() - start_us) / 1000LL);
+                if (rem_ms > 0) {
+                    esp_http_client_set_timeout_ms(client, rem_ms);
+                    esp_http_client_fetch_headers(client);
+                    int status = esp_http_client_get_status_code(client);
+                    ESP_LOGI(TAG, "IP notify GET %s -> HTTP %d", full_url, status);
+                }
+                esp_http_client_close(client);
+            } else {
+                ESP_LOGW(TAG, "IP notify failed (%s) for %s", esp_err_to_name(err), full_url);
+            }
+            esp_http_client_cleanup(client);
+        }
+    }
+}
+
+static void start_mdns(void) {
+    if (mdns_init() != ESP_OK) {
+        ESP_LOGW(TAG, "mDNS init failed");
+        return;
+    }
+    mdns_hostname_set("tabletennis");
+    mdns_instance_name_set("Table Tennis Scoreboard");
+    mdns_service_add("Table Tennis Web", "_http", "_tcp", 80, NULL, 0);
+    ESP_LOGI(TAG, "mDNS started: http://tabletennis.local/tennis/");
+}
+
+/* ---------- Third-Party Webhook Sender ---------- */
+
+static void build_webhook_url(char *out, size_t out_len, const char *base, int ev_type) {
+    const char *ph = strstr(base, "{type}");
+    if (ph) {
+        size_t prefix_len = (size_t)(ph - base);
+        snprintf(out, out_len, "%.*s%d%s", (int)prefix_len, base, ev_type, ph + 6);
+    } else if (strchr(base, '?') != NULL) {
+        snprintf(out, out_len, "%s&type=%d", base, ev_type);
+    } else {
+        snprintf(out, out_len, "%s?type=%d", base, ev_type);
+    }
+}
+
+static void webhook_task(void *arg) {
+    int ev_type = 0;
+    while (1) {
+        if (xQueueReceive(s_webhook_q, &ev_type, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+
+        char base_url[TT_MAX_URL_LEN] = "";
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        strncpy(base_url, s_webhook_url, sizeof(base_url) - 1);
+        xSemaphoreGive(s_lock);
+
+        if (base_url[0] == '\0') {
+            continue;
+        }
+        if (!s_wifi_connected) {
+            ESP_LOGW(TAG, "Webhook skipped (Wi-Fi not connected) for event type=%d", ev_type);
+            continue;
+        }
+
+        char full_url[TT_MAX_URL_LEN + 32];
+        build_webhook_url(full_url, sizeof(full_url), base_url, ev_type);
+
+        s_http_busy = true;
+        int64_t start_us = esp_timer_get_time();
+
+        esp_http_client_config_t cfg = {
+            .url = full_url,
+            .method = HTTP_METHOD_GET,
+            .timeout_ms = WEBHOOK_TIMEOUT_MS,
+            .skip_cert_common_name_check = true,
+            .cert_pem = NULL,
+            .crt_bundle_attach = NULL,
+            .disable_auto_redirect = false,
+            .max_redirection_count = 3,
+        };
+
+        esp_http_client_handle_t client = esp_http_client_init(&cfg);
+        if (client) {
+            esp_err_t err = esp_http_client_open(client, 0);
+            if (err == ESP_OK) {
+                int elapsed_ms = (int)((esp_timer_get_time() - start_us) / 1000LL);
+                int rem_ms = WEBHOOK_TIMEOUT_MS - elapsed_ms;
+                if (rem_ms > 0) {
+                    esp_http_client_set_timeout_ms(client, rem_ms);
+                    int content_len = esp_http_client_fetch_headers(client);
+                    int status = esp_http_client_get_status_code(client);
+
+                    if (content_len > 0) {
+                        char drain[256];
+                        int total_read = 0;
+                        while (total_read < content_len) {
+                            elapsed_ms = (int)((esp_timer_get_time() - start_us) / 1000LL);
+                            rem_ms = WEBHOOK_TIMEOUT_MS - elapsed_ms;
+                            if (rem_ms <= 0) break;
+                            esp_http_client_set_timeout_ms(client, rem_ms);
+                            int r = esp_http_client_read(client, drain, sizeof(drain));
+                            if (r <= 0) break;
+                            total_read += r;
+                        }
+                    }
+
+                    elapsed_ms = (int)((esp_timer_get_time() - start_us) / 1000LL);
+                    ESP_LOGI(TAG, "Webhook GET %s -> HTTP %d (%d ms)", full_url, status, elapsed_ms);
+                } else {
+                    ESP_LOGW(TAG, "Webhook timed out (5s limit) after connect for %s", full_url);
+                }
+                esp_http_client_close(client);
+            } else {
+                int elapsed_ms = (int)((esp_timer_get_time() - start_us) / 1000LL);
+                ESP_LOGW(TAG, "Webhook failed (%s, %d ms) for %s", esp_err_to_name(err), elapsed_ms, full_url);
+            }
+            esp_http_client_cleanup(client);
+        }
+
+        s_http_busy = false;
+    }
 }
 
 /* ---------- Event Queue ---------- */
@@ -134,6 +480,8 @@ static void push_event(int ev_type) {
 }
 
 static void handle_button_press(const char *btn_id, const char *action) {
+    led_trigger_click_blink();
+
     xSemaphoreTake(s_lock, portMAX_DELAY);
     strncpy(s_last_btn, btn_id, sizeof(s_last_btn) - 1);
     s_last_btn[sizeof(s_last_btn) - 1] = '\0';
@@ -142,18 +490,32 @@ static void handle_button_press(const char *btn_id, const char *action) {
 
     bool is_p1 = (s_p1_btn[0] != '\0' && strcmp(btn_id, s_p1_btn) == 0);
     bool is_p2 = (s_p2_btn[0] != '\0' && strcmp(btn_id, s_p2_btn) == 0);
+    bool has_webhook = (s_webhook_url[0] != '\0');
     xSemaphoreGive(s_lock);
 
-    ESP_LOGI(TAG, "Zigbee button %s action=%s (p1=%d p2=%d)", btn_id, action, is_p1, is_p2);
+    ESP_LOGI(TAG, "Zigbee button %s action=%s (p1=%d p2=%d webhook=%d)",
+             btn_id, action, is_p1, is_p2, has_webhook);
 
+    int ev_type = 0;
     if (is_p1) {
-        if (strcmp(action, "SINGLE") == 0) push_event(1);
-        else if (strcmp(action, "DOUBLE") == 0) push_event(3);
-        else if (strcmp(action, "HOLD") == 0) push_event(5);
+        if (strcmp(action, "SINGLE") == 0) ev_type = 1;
+        else if (strcmp(action, "DOUBLE") == 0) ev_type = 3;
+        else if (strcmp(action, "HOLD") == 0) ev_type = 5;
     } else if (is_p2) {
-        if (strcmp(action, "SINGLE") == 0) push_event(2);
-        else if (strcmp(action, "DOUBLE") == 0) push_event(4);
-        else if (strcmp(action, "HOLD") == 0) push_event(5);
+        if (strcmp(action, "SINGLE") == 0) ev_type = 2;
+        else if (strcmp(action, "DOUBLE") == 0) ev_type = 4;
+        else if (strcmp(action, "HOLD") == 0) ev_type = 5;
+    }
+
+    if (ev_type != 0) {
+        if (has_webhook) {
+            /* Third-party URL mode: do NOT store local backlog; drop if already busy */
+            if (!s_http_busy && s_webhook_q != NULL) {
+                xQueueSend(s_webhook_q, &ev_type, 0);
+            }
+        } else {
+            push_event(ev_type);
+        }
     }
 }
 
@@ -161,10 +523,53 @@ static void handle_button_press(const char *btn_id, const char *action) {
 
 static void permit_zb_join(uint8_t seconds) {
     if (!s_zb_started) return;
+    /* Prioritize 802.15.4/Zigbee on the shared radio while pairing */
+    s_coex_zb_boost = true;
+    esp_coex_preference_set(ESP_COEX_PREFER_BT);
+
     esp_zb_lock_acquire(portMAX_DELAY);
     esp_zb_bdb_open_network(seconds);
     esp_zb_lock_release();
-    ESP_LOGI(TAG, "Zigbee permit join opened for %u seconds", seconds);
+    s_pairing_until_us = esp_timer_get_time() + (int64_t)seconds * 1000000LL;
+    ESP_LOGI(TAG, "Zigbee permit join opened for %u seconds (ch=%u pan=0x%04x)",
+             seconds, s_zb_channel, s_zb_pan_id);
+}
+
+static void zb_bind_cb(esp_zb_zdp_status_t zdo_status, void *user_ctx) {
+    uint16_t short_addr = (uint16_t)(uintptr_t)user_ctx;
+    if (zdo_status == ESP_ZB_ZDP_STATUS_SUCCESS) {
+        ESP_LOGI(TAG, "Bound On/Off cluster (0x0006) for device 0x%04x successfully!", short_addr);
+    } else {
+        ESP_LOGW(TAG, "Bind On/Off cluster for 0x%04x returned status=0x%02x", short_addr, zdo_status);
+    }
+}
+
+static void zb_factory_reset_timer_cb(void *arg) {
+    if (s_zb_started) {
+        ESP_LOGW(TAG, "Factory resetting Zigbee NVRAM to re-form on clean channel...");
+        esp_zb_lock_acquire(portMAX_DELAY);
+        esp_zb_factory_reset();
+        esp_zb_lock_release();
+    } else {
+        esp_restart();
+    }
+}
+
+static uint32_t pick_clean_zb_channel_mask(void) {
+    wifi_ap_record_t ap_info;
+    if (esp_wifi_sta_get_ap_info(&ap_info) == ESP_OK) {
+        uint8_t wifi_ch = ap_info.primary;
+        /* Pick a ZLL primary Zigbee channel (11 or 25) far away from the active Wi-Fi channel */
+        if (wifi_ch <= 6) {
+            ESP_LOGI(TAG, "Wi-Fi on ch %u -> choosing Zigbee channel 25 (non-overlapping)", wifi_ch);
+            return (1UL << 25);
+        } else {
+            ESP_LOGI(TAG, "Wi-Fi on ch %u -> choosing Zigbee channel 11 (non-overlapping)", wifi_ch);
+            return (1UL << 11);
+        }
+    }
+    ESP_LOGI(TAG, "Wi-Fi not connected yet -> defaulting Zigbee to primary channel 25");
+    return (1UL << 25);
 }
 
 static bool zb_raw_cmd_handler(uint8_t bufid) {
@@ -221,8 +626,10 @@ void esp_zb_app_signal_handler(esp_zb_app_signal_t *signal_struct) {
                 esp_zb_bdb_start_top_level_commissioning(ESP_ZB_BDB_MODE_NETWORK_FORMATION);
             } else {
                 s_zb_started = true;
-                ESP_LOGI(TAG, "Zigbee network restored (PAN ID: 0x%04x, Channel: %d)",
-                         esp_zb_get_pan_id(), esp_zb_get_current_channel());
+                s_zb_channel = esp_zb_get_current_channel();
+                s_zb_pan_id = esp_zb_get_pan_id();
+                ESP_LOGI(TAG, "Zigbee network restored (PAN ID: 0x%04x, Channel: %u)",
+                         s_zb_pan_id, s_zb_channel);
             }
         } else {
             ESP_LOGW(TAG, "Zigbee start failed: %s", esp_err_to_name(err_status));
@@ -231,9 +638,14 @@ void esp_zb_app_signal_handler(esp_zb_app_signal_t *signal_struct) {
     case ESP_ZB_BDB_SIGNAL_FORMATION:
         if (err_status == ESP_OK) {
             s_zb_started = true;
-            ESP_LOGI(TAG, "Formed Zigbee network (PAN ID: 0x%04x, Channel: %d)",
-                     esp_zb_get_pan_id(), esp_zb_get_current_channel());
-            esp_zb_bdb_open_network(120);
+            s_zb_channel = esp_zb_get_current_channel();
+            s_zb_pan_id = esp_zb_get_pan_id();
+            ESP_LOGI(TAG, "Formed Zigbee network (PAN ID: 0x%04x, Channel: %u)",
+                     s_zb_pan_id, s_zb_channel);
+            s_coex_zb_boost = true;
+            esp_coex_preference_set(ESP_COEX_PREFER_BT);
+            esp_zb_bdb_open_network(180);
+            s_pairing_until_us = esp_timer_get_time() + 180LL * 1000000LL;
         } else {
             ESP_LOGW(TAG, "Zigbee formation failed, retrying...");
             esp_zb_bdb_start_top_level_commissioning(ESP_ZB_BDB_MODE_NETWORK_FORMATION);
@@ -242,7 +654,33 @@ void esp_zb_app_signal_handler(esp_zb_app_signal_t *signal_struct) {
     case ESP_ZB_ZDO_SIGNAL_DEVICE_ANNCE: {
         esp_zb_zdo_signal_device_annce_params_t *dev =
             (esp_zb_zdo_signal_device_annce_params_t *)esp_zb_app_signal_get_params(p_sg_p);
-        ESP_LOGI(TAG, "Zigbee device joined: short=0x%04x", dev->device_short_addr);
+        char id_str[MAX_ID_LEN];
+        snprintf(id_str, sizeof(id_str), "0x%02X%02X%02X%02X%02X%02X%02X%02X",
+                 dev->ieee_addr[7], dev->ieee_addr[6], dev->ieee_addr[5], dev->ieee_addr[4],
+                 dev->ieee_addr[3], dev->ieee_addr[2], dev->ieee_addr[1], dev->ieee_addr[0]);
+        ESP_LOGI(TAG, "Zigbee device joined: short=0x%04x ieee=%s", dev->device_short_addr, id_str);
+
+        led_trigger_click_blink();
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        strncpy(s_last_joined_btn, id_str, sizeof(s_last_joined_btn) - 1);
+        s_last_joined_btn[sizeof(s_last_joined_btn) - 1] = '\0';
+        strncpy(s_last_btn, id_str, sizeof(s_last_btn) - 1);
+        s_last_btn[sizeof(s_last_btn) - 1] = '\0';
+        strncpy(s_last_action, "JOINED", sizeof(s_last_action) - 1);
+        s_last_action[sizeof(s_last_action) - 1] = '\0';
+        xSemaphoreGive(s_lock);
+
+        /* Actively bind Sonoff SNZB-01P On/Off cluster (0x0006) -> Coordinator EP 1
+         * while the sleepy end-device is awake right after Device Announce! */
+        esp_zb_zdo_bind_req_param_t bind_req = {0};
+        memcpy(bind_req.src_address, dev->ieee_addr, sizeof(esp_zb_ieee_addr_t));
+        bind_req.src_endp = 1;
+        bind_req.cluster_id = ESP_ZB_ZCL_CLUSTER_ID_ON_OFF;
+        bind_req.dst_addr_mode = ESP_ZB_ZDO_BIND_DST_ADDR_MODE_64_BIT_EXTENDED;
+        esp_zb_get_long_address(bind_req.dst_address_u.addr_long);
+        bind_req.dst_endp = ZB_ENDPOINT_ID;
+        bind_req.req_dst_addr = dev->device_short_addr;
+        esp_zb_zdo_device_bind_req(&bind_req, zb_bind_cb, (void *)(uintptr_t)dev->device_short_addr);
         break;
     }
     default:
@@ -266,7 +704,7 @@ static void zb_task(void *pvParameters) {
     esp_zb_device_register(ep_list);
 
     esp_zb_raw_command_handler_register(zb_raw_cmd_handler);
-    esp_zb_set_primary_network_channel_set(ESP_ZB_TRANSCEIVER_ALL_CHANNELS_MASK);
+    esp_zb_set_primary_network_channel_set(pick_clean_zb_channel_mask());
 
     ESP_ERROR_CHECK(esp_zb_start(false));
     esp_zb_stack_main_loop();
@@ -292,7 +730,7 @@ static void url_decode(char *dst, const char *src, size_t max_len) {
 }
 
 static bool get_query_param(const char *query, const char *key, char *out, size_t max_len) {
-    char raw[128];
+    char raw[512];
     if (httpd_query_key_value(query, key, raw, sizeof(raw)) == ESP_OK) {
         url_decode(out, raw, max_len);
         return true;
@@ -392,15 +830,19 @@ static void reboot_timer_cb(void *arg) {
 }
 
 static esp_err_t config_handler(httpd_req_t *req) {
-    char query[512] = "";
-    char notice[128] = "";
+    char query[1024] = "";
+    char notice[192] = "";
     bool should_reboot = false;
+    bool should_zb_reset = false;
 
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
-        char val[65];
+        char val[TT_MAX_URL_LEN];
         if (get_query_param(query, "permit", val, sizeof(val))) {
-            permit_zb_join(60);
-            snprintf(notice, sizeof(notice), "Zigbee pairing open for 60 seconds! Hold button on SNZB-01P now.");
+            permit_zb_join(180);
+            snprintf(notice, sizeof(notice), "Zigbee pairing open for 180 seconds (Ch %u)! Hold button on SNZB-01P for 5s now.", s_zb_channel);
+        } else if (get_query_param(query, "zb_reset", val, sizeof(val))) {
+            snprintf(notice, sizeof(notice), "Resetting Zigbee network & rebooting to form on a clean channel...");
+            should_zb_reset = true;
         } else if (get_query_param(query, "swap", val, sizeof(val))) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
             char tmp[MAX_ID_LEN];
@@ -415,24 +857,59 @@ static esp_err_t config_handler(httpd_req_t *req) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
             if (get_query_param(query, "p1", val, sizeof(val))) {
                 strncpy(s_p1_btn, val, sizeof(s_p1_btn) - 1);
+                s_p1_btn[sizeof(s_p1_btn) - 1] = '\0';
             }
             if (get_query_param(query, "p2", val, sizeof(val))) {
                 strncpy(s_p2_btn, val, sizeof(s_p2_btn) - 1);
+                s_p2_btn[sizeof(s_p2_btn) - 1] = '\0';
             }
             save_config();
             xSemaphoreGive(s_lock);
             snprintf(notice, sizeof(notice), "Saved button assignment.");
+        } else if (get_query_param(query, "webhook", val, sizeof(val))) {
+            /* Trim leading/trailing whitespace */
+            char *p = val;
+            while (*p && isspace((unsigned char)*p)) p++;
+            size_t len = strlen(p);
+            while (len > 0 && isspace((unsigned char)p[len - 1])) p[--len] = '\0';
+
+            xSemaphoreTake(s_lock, portMAX_DELAY);
+            strncpy(s_webhook_url, p, sizeof(s_webhook_url) - 1);
+            s_webhook_url[sizeof(s_webhook_url) - 1] = '\0';
+            if (s_webhook_url[0] != '\0') {
+                s_event_count = 0; /* Clear any local backlog */
+            }
+            save_config();
+            xSemaphoreGive(s_lock);
+
+            if (s_webhook_url[0] != '\0') {
+                snprintf(notice, sizeof(notice), "Third-party URL saved! Button clicks will be sent directly (no local backlog).");
+            } else {
+                snprintf(notice, sizeof(notice), "Third-party URL cleared. Using local scoreboard mode.");
+            }
         } else if (get_query_param(query, "ssid1", val, sizeof(val))) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
             strncpy(s_ssid1, val, sizeof(s_ssid1) - 1);
+            s_ssid1[sizeof(s_ssid1) - 1] = '\0';
             if (get_query_param(query, "pass1", val, sizeof(val)) && val[0] != '\0') {
                 strncpy(s_pass1, val, sizeof(s_pass1) - 1);
+                s_pass1[sizeof(s_pass1) - 1] = '\0';
             }
             if (get_query_param(query, "ssid2", val, sizeof(val))) {
                 strncpy(s_ssid2, val, sizeof(s_ssid2) - 1);
+                s_ssid2[sizeof(s_ssid2) - 1] = '\0';
             }
             if (get_query_param(query, "pass2", val, sizeof(val)) && val[0] != '\0') {
                 strncpy(s_pass2, val, sizeof(s_pass2) - 1);
+                s_pass2[sizeof(s_pass2) - 1] = '\0';
+            }
+            if (get_query_param(query, "ip_url", val, sizeof(val))) {
+                char *p = val;
+                while (*p && isspace((unsigned char)*p)) p++;
+                size_t len = strlen(p);
+                while (len > 0 && isspace((unsigned char)p[len - 1])) p[--len] = '\0';
+                strncpy(s_ip_url, p, sizeof(s_ip_url) - 1);
+                s_ip_url[sizeof(s_ip_url) - 1] = '\0';
             }
             save_config();
             xSemaphoreGive(s_lock);
@@ -441,7 +918,8 @@ static esp_err_t config_handler(httpd_req_t *req) {
         }
     }
 
-    char *html = malloc(4096);
+    const size_t html_cap = 8192;
+    char *html = malloc(html_cap);
     if (!html) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OOM");
         return ESP_OK;
@@ -449,70 +927,110 @@ static esp_err_t config_handler(httpd_req_t *req) {
 
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int n = 0;
-    n += snprintf(html + n, 4096 - n,
+    n += snprintf(html + n, html_cap - n,
         "<!doctype html><html><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>Table Tennis C6 Config</title>"
         "<style>body{font-family:sans-serif;max-width:520px;margin:20px auto;padding:0 16px;background:#1f2937;color:#fff}"
         "input,button{width:100%%;padding:10px;margin:6px 0 12px;font-size:16px;box-sizing:border-box}"
         "button{cursor:pointer;font-weight:bold;background:#10b981;color:#000;border:none}"
+        "button.sec-btn{background:#6b7280;color:#fff}"
         ".sec{background:#374151;padding:14px;margin-bottom:14px;border-radius:6px}"
         ".note{background:#065f46;padding:10px;margin-bottom:14px;border-radius:6px}"
+        ".hint{font-size:13px;color:#d1d5db;margin:0 0 10px}"
         ".row{display:flex;gap:8px}a{color:#93c5fd}</style></head><body>"
         "<h2>Table Tennis ESP32-C6 Config</h2>");
 
     if (notice[0]) {
-        n += snprintf(html + n, 4096 - n, "<div class='note'>%s</div>", notice);
+        n += snprintf(html + n, html_cap - n, "<div class='note'>%s</div>", notice);
     }
 
     if (!s_setup_ap_mode) {
-        n += snprintf(html + n, 4096 - n,
+        int64_t rem_s = (s_pairing_until_us - esp_timer_get_time()) / 1000000LL;
+        if (rem_s < 0) rem_s = 0;
+        n += snprintf(html + n, html_cap - n,
             "<div class='sec'><h3>1. Zigbee Buttons (Sonoff SNZB-01P)</h3>"
+            "<p class='hint'>Zigbee Channel: <strong>%u</strong> | PAN ID: <code>0x%04x</code>%s</p>"
             "<form method='get' action='/tennis/config'><input type='hidden' name='permit' value='1'>"
-            "<button type='submit'>Open Zigbee Pairing (60s)</button></form>"
-            "<p><strong>Last pressed:</strong> <code>%s</code> %s</p>",
-            s_last_btn[0] ? s_last_btn : "None yet (press a button & refresh)",
+            "<button type='submit'>Open Zigbee Pairing (180s)</button></form>"
+            "<p><strong>Last seen / pressed:</strong> <code>%s</code> %s</p>",
+            s_zb_channel, s_zb_pan_id,
+            rem_s > 0 ? " | <strong style='color:#c084fc'>PAIRING OPEN</strong>" : "",
+            s_last_btn[0] ? s_last_btn : "None yet (pair or press a button & refresh)",
             s_last_action);
 
         if (s_last_btn[0]) {
-            n += snprintf(html + n, 4096 - n,
+            n += snprintf(html + n, html_cap - n,
                 "<div class='row'>"
                 "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p1' value='%s'><button type='submit'>Use as Player 1</button></form>"
                 "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p2' value='%s'><button type='submit'>Use as Player 2</button></form>"
                 "</div>", s_last_btn, s_last_btn);
         }
 
-        n += snprintf(html + n, 4096 - n,
+        n += snprintf(html + n, html_cap - n,
             "<form method='get' action='/tennis/config'>"
             "<label>Player 1 Button ID</label><input name='p1' value='%s'>"
             "<label>Player 2 Button ID</label><input name='p2' value='%s'>"
             "<button type='submit'>Save Buttons</button></form>"
             "<form method='get' action='/tennis/config'><input type='hidden' name='swap' value='1'>"
-            "<button type='submit'>Swap Player 1 &amp; Player 2</button></form></div>",
+            "<button type='submit'>Swap Player 1 &amp; Player 2</button></form>"
+            "<form method='get' action='/tennis/config'><input type='hidden' name='zb_reset' value='1'>"
+            "<button type='submit' class='sec-btn'>Reset Zigbee Network (Re-form Clean Channel)</button></form></div>",
             s_p1_btn, s_p2_btn);
+
+        n += snprintf(html + n, html_cap - n,
+            "<div class='sec'><h3>2. Button Click Target (Third-Party URL)</h3>"
+            "<p class='hint'>Leave empty to store button clicks locally for the built-in scoreboard. "
+            "When set, each click sends an HTTP(S) GET request to this URL with <code>?type=1..5</code> "
+            "(or replaces <code>{type}</code>), ignores SSL certificates, times out after 5s, and does not store a local backlog.</p>"
+            "<p><strong>Current mode:</strong> %s</p>"
+            "<form method='get' action='/tennis/config'>"
+            "<label>Third-Party URL</label>"
+            "<input type='text' name='webhook' value='%s' placeholder='https://example.com/payload.php'>"
+            "<button type='submit'>Save Target URL</button></form>",
+            s_webhook_url[0] ? "Third-Party URL" : "Local Scoreboard",
+            s_webhook_url);
+
+        if (s_webhook_url[0]) {
+            n += snprintf(html + n, html_cap - n,
+                "<form method='get' action='/tennis/config'><input type='hidden' name='webhook' value=''>"
+                "<button type='submit' class='sec-btn'>Clear URL (Use Local Scoreboard)</button></form>");
+        }
+        n += snprintf(html + n, html_cap - n, "</div>");
     }
 
-    n += snprintf(html + n, 4096 - n,
-        "<div class='sec'><h3>%sWi-Fi Settings</h3>"
+    n += snprintf(html + n, html_cap - n,
+        "<div class='sec'><h3>%sWi-Fi &amp; IP Discovery Settings</h3>"
+        "<p class='hint'><strong>Bookmark this link</strong> to find the device IP after it connects to Wi-Fi:<br>"
+        "<code>https://tt.qu.lt/ip.php?h=%s</code><br>"
+        "Or offline via mDNS: <code>http://tabletennis.local/tennis/</code></p>"
         "<form method='get' action='/tennis/config'>"
         "<label>Wi-Fi 1 SSID (Home)</label><input name='ssid1' value='%s' required>"
         "<label>Wi-Fi 1 Password (leave blank to keep)</label><input type='password' name='pass1'>"
         "<label>Wi-Fi 2 SSID (Optional Phone Hotspot)</label><input name='ssid2' value='%s'>"
         "<label>Wi-Fi 2 Password (leave blank to keep)</label><input type='password' name='pass2'>"
+        "<label>IP Notify URL (leave blank to disable)</label>"
+        "<input type='text' name='ip_url' value='%s' placeholder='https://tt.qu.lt/ip.php?h={hash}&amp;ip={ip}'>"
         "<button type='submit'>Save Wi-Fi &amp; Reboot</button></form></div>",
-        s_setup_ap_mode ? "" : "2. ", s_ssid1, s_ssid2);
+        s_setup_ap_mode ? "" : "3. ", s_ip_hash, s_ssid1, s_ssid2, s_ip_url);
 
     if (!s_setup_ap_mode) {
-        n += snprintf(html + n, 4096 - n, "<p><a href='/tennis/'>&larr; Open Scoreboard</a></p>");
+        n += snprintf(html + n, html_cap - n, "<p><a href='/tennis/'>&larr; Open Scoreboard</a></p>");
     }
-    n += snprintf(html + n, 4096 - n, "</body></html>");
+    n += snprintf(html + n, html_cap - n, "</body></html>");
     xSemaphoreGive(s_lock);
 
     httpd_resp_set_type(req, "text/html");
     httpd_resp_sendstr(req, html);
     free(html);
 
-    if (should_reboot) {
+    if (should_zb_reset) {
+        esp_timer_handle_t t;
+        const esp_timer_create_args_t targs = { .callback = zb_factory_reset_timer_cb, .name = "zb_reset" };
+        if (esp_timer_create(&targs, &t) == ESP_OK) {
+            esp_timer_start_once(t, 1500000);
+        }
+    } else if (should_reboot) {
         esp_timer_handle_t t;
         const esp_timer_create_args_t targs = { .callback = reboot_timer_cb, .name = "reboot" };
         if (esp_timer_create(&targs, &t) == ESP_OK) {
@@ -581,28 +1099,51 @@ static void wifi_connect_ap(int ap_num) {
     const char *pass = (ap_num == 2 && s_ssid2[0]) ? s_pass2 : s_pass1;
     strncpy((char *)wc.sta.ssid, ssid, sizeof(wc.sta.ssid) - 1);
     strncpy((char *)wc.sta.password, pass, sizeof(wc.sta.password) - 1);
+    wc.sta.scan_method = WIFI_FAST_SCAN;
+    wc.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
     ESP_LOGI(TAG, "Connecting to Wi-Fi AP%d: %s", ap_num, ssid);
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
     esp_wifi_connect();
 }
 
+static void wifi_reconnect_timer_cb(void *arg) {
+    if (!s_wifi_connected && !s_setup_ap_mode) {
+        wifi_connect_ap(s_current_ap);
+    }
+}
+
 static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, void *data) {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
+        s_wifi_connected = false;
         wifi_connect_ap(s_current_ap);
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_wifi_connected = false;
         s_wifi_retries++;
-        if (s_wifi_retries >= 5 && s_ssid2[0]) {
+        if (s_wifi_retries >= 2 && s_ssid2[0]) {
             s_wifi_retries = 0;
             s_current_ap = (s_current_ap == 1) ? 2 : 1;
-            wifi_connect_ap(s_current_ap);
+        }
+        /* Brief delay before reconnect so Wi-Fi scan bursts don't starve Zigbee on the shared radio */
+        if (s_wifi_reconnect_timer) {
+            esp_timer_stop(s_wifi_reconnect_timer);
+            esp_timer_start_once(s_wifi_reconnect_timer, 1500000);
         } else {
-            esp_wifi_connect();
+            wifi_connect_ap(s_current_ap);
         }
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
-        ESP_LOGI(TAG, "Connected! Open http://" IPSTR "/tennis/", IP2STR(&ev->ip_info.ip));
+        char ip_str[16];
+        snprintf(ip_str, sizeof(ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
+        ESP_LOGI(TAG, "Connected! Open http://%s/tennis/ or http://tabletennis.local/tennis/", ip_str);
         s_wifi_retries = 0;
+        s_wifi_connected = true;
+        if (s_wifi_reconnect_timer) {
+            esp_timer_stop(s_wifi_reconnect_timer);
+        }
         xEventGroupSetBits(s_wifi_ev, WIFI_CONNECTED_BIT);
+        if (s_ip_notify_q) {
+            xQueueOverwrite(s_ip_notify_q, ip_str);
+        }
     }
 }
 
@@ -616,27 +1157,34 @@ static void start_setup_ap(void) {
         .ap = {
             .ssid = SETUP_AP_SSID,
             .ssid_len = strlen(SETUP_AP_SSID),
-            .password = SETUP_AP_PASS,
+            .password = "",
             .max_connection = 4,
-            .authmode = WIFI_AUTH_WPA2_PSK,
+            .authmode = WIFI_AUTH_OPEN,
             .channel = 1,
         },
     };
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_cfg));
     ESP_ERROR_CHECK(esp_wifi_start());
-    ESP_LOGI(TAG, "Setup AP started: SSID=%s PASS=%s (open http://192.168.4.1/)",
-             SETUP_AP_SSID, SETUP_AP_PASS);
+    ESP_LOGI(TAG, "Setup AP started (open/no password): SSID=%s (open http://192.168.4.1/)",
+             SETUP_AP_SSID);
 }
 
 static void start_wifi_sta(void) {
     s_wifi_ev = xEventGroupCreate();
+    const esp_timer_create_args_t rc_args = {
+        .callback = wifi_reconnect_timer_cb,
+        .name = "wifi_rc",
+    };
+    esp_timer_create(&rc_args, &s_wifi_reconnect_timer);
+
     esp_netif_create_default_wifi_sta();
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MIN_MODEM));
     ESP_ERROR_CHECK(esp_wifi_start());
 }
 
@@ -664,7 +1212,7 @@ static void boot_btn_task(void *arg) {
                 save_config();
                 esp_restart();
             } else if (held_ms >= 100 && !s_setup_ap_mode) {
-                permit_zb_join(60);
+                permit_zb_join(180);
             }
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -672,6 +1220,10 @@ static void boot_btn_task(void *arg) {
 }
 
 void app_main(void) {
+    /* Initialize onboard RGB LED immediately to indicate booting (solid yellow) */
+    led_init();
+    xTaskCreate(led_task, "status_led", 4096, NULL, 2, NULL);
+
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
@@ -680,6 +1232,8 @@ void app_main(void) {
     ESP_ERROR_CHECK(ret);
 
     s_lock = xSemaphoreCreateMutex();
+    s_webhook_q = xQueueCreate(1, sizeof(int));
+    s_ip_notify_q = xQueueCreate(1, 16);
     load_config();
 
     /* Mount LittleFS containing /tennis/ web files */
@@ -700,13 +1254,30 @@ void app_main(void) {
         /* First boot: Wi-Fi Setup AP ONLY (no Zigbee) for rock-solid setup */
         start_setup_ap();
         start_http_server();
+        s_booting = false;
         return;
     }
 
-    /* Normal mode: Wi-Fi STA + Zigbee Coordinator coexistence */
+    /* Normal mode: connect Wi-Fi FIRST so it gets 100% of the shared radio during
+     * initial association & DHCP (and so Zigbee can pick a non-overlapping channel). */
     ESP_ERROR_CHECK(esp_coex_wifi_i154_enable());
+    xTaskCreate(ip_notify_task, "ip_notify", 6144, NULL, 3, NULL);
     start_wifi_sta();
     start_http_server();
+    start_mdns();
+    s_booting = false;
+
+    xTaskCreate(webhook_task, "webhook", 8192, NULL, 4, NULL);
+    xTaskCreate(boot_btn_task, "boot_btn", 3072, NULL, 3, NULL);
+
+    /* Wait up to 8s for Wi-Fi to associate before starting Zigbee radio */
+    EventBits_t bits = xEventGroupWaitBits(
+        s_wifi_ev, WIFI_CONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(8000));
+    if (bits & WIFI_CONNECTED_BIT) {
+        ESP_LOGI(TAG, "Wi-Fi connected quickly; starting Zigbee Coordinator now");
+    } else {
+        ESP_LOGW(TAG, "Wi-Fi still connecting after 8s; starting Zigbee Coordinator anyway");
+    }
 
     esp_zb_platform_config_t zb_plat = {
         .radio_config = { .radio_mode = ZB_RADIO_MODE_NATIVE },
@@ -714,5 +1285,4 @@ void app_main(void) {
     };
     ESP_ERROR_CHECK(esp_zb_platform_config(&zb_plat));
     xTaskCreate(zb_task, "zb_main", 6144, NULL, 5, NULL);
-    xTaskCreate(boot_btn_task, "boot_btn", 3072, NULL, 3, NULL);
 }

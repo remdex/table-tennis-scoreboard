@@ -17,9 +17,20 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
    ```bash
    esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16.bin
    ```
-2. **First boot:** Connect to Wi-Fi `TableTennis-Setup` (password `tennis1234`), open `http://192.168.4.1/`, enter your Home Wi-Fi (and optional Phone Hotspot as Wi-Fi 2), and click **Save Wi-Fi & Reboot**.
-3. **Pair SNZB-01P buttons:** Open `http://<esp32-ip>/tennis/config`, click **Open Zigbee Pairing (60s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button to pair, then assign **Player 1** and **Player 2**.
-4. **Play:** Open `http://<esp32-ip>/tennis/` on your iPad/TV/phone (`Single` = +1, `Double` = −1, `Hold` = New Game). Hold the ESP32-C6 **BOOT** button for 3 seconds anytime to reset Wi-Fi.
+2. **First boot:** Connect to open Wi-Fi `TableTennis-Setup` (no password), open `http://192.168.4.1/`, bookmark the shown IP lookup link (`https://tt.qu.lt/ip.php?h=<hash>`), enter your Home Wi-Fi (and optional Phone Hotspot as Wi-Fi 2), and click **Save Wi-Fi & Reboot**.
+3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (60s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button to pair, then assign **Player 1** and **Player 2**.
+4. **Play:** Open `http://<esp32-ip>/tennis/` on your iPad/TV/phone (`Single` = +1, `Double` = −1, `Hold` = New Game). Optionally set a **Third-Party URL** in `/tennis/config` to forward clicks via HTTP(S) GET (`?type=1..5`, SSL certs ignored, max 5 s timeout, no local backlog). Hold the ESP32-C6 **BOOT** button for 3 seconds anytime to reset Wi-Fi.
+
+### Onboard LED Status Indicators (GPIO 8)
+| Status | LED Behavior |
+| --- | --- |
+| **Booting** | Solid Yellow |
+| **Access Point mode (Wi-Fi setup)** | Slow Blinking Blue (0.5 s) |
+| **Connecting / Reconnecting to Wi-Fi** | Blinking Cyan (0.25 s) |
+| **Zigbee Pairing mode** | Fast Blinking Purple (0.15 s) |
+| **Connected to Wi-Fi & idle** | Off |
+| **Zigbee button click** | Brief Green Blink |
+| **Sending third-party URL request** | Solid Green while in progress (max 5 s), then Off |
 
 ### Compiling Firmware Locally (Docker — Recommended)
 Requires only **Node.js** and **Docker** (no local ESP-IDF installation needed):
