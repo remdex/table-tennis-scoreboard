@@ -7,7 +7,7 @@ export class BacklogService {
   private running: boolean = false;
   private isFetching: boolean = false;
   private lastFetchedTimestamp: string = "";
-  
+
   constructor(
     url: string,
     private setMatchState: Setter<MatchState>,
@@ -60,11 +60,9 @@ export class BacklogService {
 
   private async fetchEvents() {
     try {
+      // Simple GET with no Content-Type header avoids CORS OPTIONS preflight
       const response = await fetch(this.url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        method: "GET",
       });
 
       if (!this.running) {
@@ -81,15 +79,15 @@ export class BacklogService {
       if (!this.running) {
         return;
       }
-      
+
       if (!Array.isArray(events)) {
-        console.warn('Backlog service: Invalid response format');
+        console.warn("Backlog service: Invalid response format");
         return;
       }
 
       // Filter events newer than the last fetched timestamp
-      const newEvents = events.filter(event => 
-        event.timestamp > this.lastFetchedTimestamp
+      const newEvents = events.filter(
+        (event) => event.timestamp > this.lastFetchedTimestamp
       );
 
       // Sort events by timestamp to ensure proper order
@@ -104,38 +102,37 @@ export class BacklogService {
       if (newEvents.length > 0) {
         this.lastFetchedTimestamp = newEvents[newEvents.length - 1].timestamp;
       }
-
     } catch (error) {
-      console.warn('Backlog service: Failed to fetch events', error);
+      console.warn("Backlog service: Failed to fetch events", error);
     }
   }
 
   private applyEvent(event: BacklogEvent) {
-    console.log('Applying backlog event:', event);
-    
+    console.log("Applying backlog event:", event);
+
     switch (event.type) {
       case BacklogEventType.Player1Scored:
         this.player1Scored();
         break;
-      
+
       case BacklogEventType.Player2Scored:
         this.player2Scored();
         break;
-      
+
       case BacklogEventType.Player1Decrease:
         this.player1Correction();
         break;
-      
+
       case BacklogEventType.Player2Decrease:
         this.player2Correction();
         break;
-      
+
       case BacklogEventType.RestartGame:
         this.newGame();
         break;
-      
+
       default:
-        console.warn('Backlog service: Unknown event type', event.type);
+        console.warn("Backlog service: Unknown event type", event.type);
     }
   }
 
