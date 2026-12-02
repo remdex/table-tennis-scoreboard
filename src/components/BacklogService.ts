@@ -3,7 +3,9 @@ import { BacklogEventType, GameMode, type BacklogEvent, type MatchState } from "
 
 export class BacklogService {
   private url: string;
-  private intervalId: number | null = null;
+  private timeoutId: number | null = null;
+  private running: boolean = false;
+  private isFetching: boolean = false;
   private lastFetchedTimestamp: string = "";
   
   constructor(
@@ -20,21 +22,39 @@ export class BacklogService {
   }
 
   start() {
-    if (this.intervalId) {
+    if (this.running) {
       this.stop();
     }
-    
-    // Fetch immediately, then every second
-    this.fetchEvents();
-    this.intervalId = window.setInterval(() => {
-      this.fetchEvents();
-    }, 500);
+
+    this.running = true;
+    // Fetch immediately, then wait 500ms after each request completes
+    this.poll();
   }
 
   stop() {
-    if (this.intervalId) {
-      window.clearInterval(this.intervalId);
-      this.intervalId = null;
+    this.running = false;
+    if (this.timeoutId !== null) {
+      window.clearTimeout(this.timeoutId);
+      this.timeoutId = null;
+    }
+  }
+
+  private async poll() {
+    if (!this.running || this.isFetching) {
+      return;
+    }
+
+    this.isFetching = true;
+    try {
+      await this.fetchEvents();
+    } finally {
+      this.isFetching = false;
+      if (this.running) {
+        this.timeoutId = window.setTimeout(() => {
+          this.timeoutId = null;
+          this.poll();
+        }, 500);
+      }
     }
   }
 
@@ -47,12 +67,20 @@ export class BacklogService {
         },
       });
 
+      if (!this.running) {
+        return;
+      }
+
       if (!response.ok) {
         console.warn(`Backlog service: HTTP error ${response.status}`);
         return;
       }
 
       const events: BacklogEvent[] = await response.json();
+
+      if (!this.running) {
+        return;
+      }
       
       if (!Array.isArray(events)) {
         console.warn('Backlog service: Invalid response format');
