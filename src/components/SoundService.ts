@@ -1,13 +1,19 @@
+import { defaultLanguage, type Language } from "./i18n";
+
 /**
  * Simple sound service for playing audio cues during score changes
  */
 export class SoundService {
+  private readonly SLOT_SECONDS = 2; // 1s recording + 1s silence buffer per slot
   private audioContext: AudioContext | null = null;
   private enabled: boolean = false;
   private audioQueue: Array<{ score: number; delay: number }> = [];
   private isProcessingQueue: boolean = false;
   private isIpadDevice: boolean = false;
   private preloadedAudio: HTMLAudioElement | null = null;
+  private language: Language = defaultLanguage;
+  private unlocked: boolean = false;
+  private unlockListeners: Set<(unlocked: boolean) => void> = new Set();
 
   constructor() {
     // Only initialize audio context in browser environment
@@ -15,6 +21,81 @@ export class SoundService {
       this.detectIpadDevice();
       this.initializeAudioContext();
       this.preloadAudio();
+    }
+  }
+
+  private setUnlocked(val: boolean) {
+    if (this.unlocked === val) return;
+    this.unlocked = val;
+    this.unlockListeners.forEach((cb) => cb(val));
+  }
+
+  public isAudioUnlocked(): boolean {
+    return this.unlocked;
+  }
+
+  public onUnlockChange(cb: (unlocked: boolean) => void): () => void {
+    this.unlockListeners.add(cb);
+    cb(this.unlocked);
+    return () => {
+      this.unlockListeners.delete(cb);
+    };
+  }
+
+  /**
+   * Synchronously trigger unmuted 1s playback inside a user click gesture so
+   * iOS/iPadOS Safari unlocks the HTMLAudioElement for later async payload events.
+   */
+  public unlock(): Promise<boolean> {
+    if (typeof window === 'undefined') return Promise.resolve(false);
+
+    if (this.audioContext && this.audioContext.state === 'suspended') {
+      this.audioContext.resume().catch(() => {});
+    }
+
+    if (!this.preloadedAudio) {
+      this.preloadAudio();
+    }
+
+    const audio = this.preloadedAudio;
+    if (!audio) {
+      return Promise.resolve(false);
+    }
+
+    try {
+      audio.muted = false;
+      audio.volume = 1;
+      audio.currentTime = 0;
+      const playSecondZero = () => {
+        setTimeout(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.play().then(() => {
+            setTimeout(() => {
+              audio.pause();
+            }, 1000);
+          }).catch(() => {});
+        }, 1000);
+      };
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        return playPromise
+          .then(() => {
+            this.setUnlocked(true);
+            playSecondZero();
+            return true;
+          })
+          .catch(() => {
+            this.setUnlocked(false);
+            return false;
+          });
+      }
+      this.setUnlocked(true);
+      playSecondZero();
+      return Promise.resolve(true);
+    } catch {
+      this.setUnlocked(false);
+      return Promise.resolve(false);
     }
   }
 
@@ -38,13 +119,33 @@ export class SoundService {
     }
   }
 
+  private getAudioSrc(): string {
+    const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+    const file = this.language === "lt" ? "scores_lt.mp3" : "scores.mp3";
+    return `${base}sound/${file}`;
+  }
+
+  public setLanguage(lang: Language) {
+    if (this.language === lang) return;
+    this.language = lang;
+    if (typeof window !== 'undefined') {
+      if (this.preloadedAudio) {
+        this.preloadedAudio.pause();
+        this.preloadedAudio.src = this.getAudioSrc();
+        this.preloadedAudio.load();
+      } else {
+        this.preloadAudio();
+      }
+    }
+  }
+
   private preloadAudio() {
     try {
-      // Preload the consolidated scores.mp3 file
+      // Preload the consolidated scores audio file for current language
       this.preloadedAudio = new Audio();
       this.preloadedAudio.preload = 'auto';
       this.preloadedAudio.volume = 1;
-      this.preloadedAudio.src = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sound/scores.mp3`;
+      this.preloadedAudio.src = this.getAudioSrc();
       this.preloadedAudio.load();
     } catch (error) {
       console.warn('Error preloading audio:', error);
@@ -114,7 +215,7 @@ export class SoundService {
       this.preloadedAudio = new Audio();
       this.preloadedAudio.preload = 'auto';
       this.preloadedAudio.volume = 1;
-      this.preloadedAudio.src = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sound/scores.mp3`;
+      this.preloadedAudio.src = this.getAudioSrc();
       
       // Wait for audio to be ready
       return new Promise((resolve, reject) => {
@@ -156,26 +257,28 @@ export class SoundService {
             return;
           }
 
-          // Calculate start time in the consolidated audio file
-          let startTime: number;
-          if (score <= 16) {
-            startTime = score; // 0-16 seconds for scores 0-16
-          } else {
-            startTime = 17; // Use "point" sound for scores > 16
-          }
+          // Calculate start time in the consolidated audio file (2s per slot: 1s speech + 1s silence)
+          const slotIndex = score <= 16 ? score : 17;
+          const startTime = slotIndex * this.SLOT_SECONDS;
           
           // Set current time to start position
           audio.currentTime = startTime;
           
           audio.play()
             .then(() => {
+              this.setUnlocked(true);
               // Stop after 1 second and resolve
               setTimeout(() => {
                 audio.pause();
                 resolve();
               }, 1000);
             })
-            .catch(reject);
+            .catch((err) => {
+              if (err?.name === 'NotAllowedError') {
+                this.setUnlocked(false);
+              }
+              reject(err);
+            });
         }
         
       } catch (error) {
@@ -291,20 +394,25 @@ export class SoundService {
             return;
           }
 
-          // Use consolidated audio file with time-based playback
-          const startTime = winner === 'player1' ? 18 : 19; // 18-19s for home_won, 19-20s for quest_won
+          // Use consolidated audio file with time-based playback (2s per slot)
+          const slotIndex = winner === 'player1' ? 18 : 19; // 36s for home_won, 38s for guest_won
+          const startTime = slotIndex * this.SLOT_SECONDS;
           
           // Set current time to start position
           audio.currentTime = startTime;
           
           audio.play()
             .then(() => {
+              this.setUnlocked(true);
               // Stop after 1 second
               setTimeout(() => {
                 audio.pause();
               }, 1000);
             })
             .catch(error => {
+              if (error?.name === 'NotAllowedError') {
+                this.setUnlocked(false);
+              }
               console.warn(`Error playing win sound for ${winner}:`, error);
             });
         }
@@ -388,5 +496,9 @@ export const soundService = (() => {
     playWinSound: () => {},
     setEnabled: () => {},
     isEnabled: () => false,
+    setLanguage: (_lang: Language) => {},
+    isAudioUnlocked: () => false,
+    onUnlockChange: (_cb: (unlocked: boolean) => void) => () => {},
+    unlock: async () => false,
   };
 })();

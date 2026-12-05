@@ -120,7 +120,8 @@ addFileIfExists("index.html");
 addDirFiles("_astro");
 addDirFiles("fonts");
 if (includeSound) {
-  addDirFiles("sound");
+  addFileIfExists(join("sound", "scores.mp3"));
+  addFileIfExists(join("sound", "scores_lt.mp3"));
 }
 if (includeHelp) {
   addFileIfExists(join("help", "index.html"));

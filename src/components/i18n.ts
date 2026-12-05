@@ -22,6 +22,8 @@ const translations = {
     setup: "Setup",
     fullscreen: "Fullscreen",
     languageLabel: "Language",
+    soundLocked: "Tap to enable sound",
+    soundReady: "Sound on",
 
     // PlayerScore
     score: "Score",
@@ -119,6 +121,8 @@ const translations = {
     setup: "Nustatymai",
     fullscreen: "Visas ekranas",
     languageLabel: "Kalba",
+    soundLocked: "Paspauskite garsui įjungti",
+    soundReady: "Garsas įjungtas",
 
     // PlayerScore
     score: "Taškai",

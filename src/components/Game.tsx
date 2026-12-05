@@ -1,4 +1,4 @@
-import { createSignal, Switch, Match, onMount, Show } from "solid-js";
+import { createSignal, createEffect, Switch, Match, onMount, onCleanup, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import {
   GameMode,
@@ -13,6 +13,7 @@ import MatchOver from "./MatchOver";
 import Setup from "./Setup";
 import Menu from "./Menu";
 import { defaultLanguage, normalizeLanguage, t, type Language } from "./i18n";
+import { soundService } from "./SoundService";
 
 // TODO: make option to download match data
 // TODO: load initial config from localStorage
@@ -20,6 +21,9 @@ import { defaultLanguage, normalizeLanguage, t, type Language } from "./i18n";
 
 export default function Game() {
   const [mode, setMode] = createSignal<GameMode>(GameMode.Game);
+  const [soundUnlocked, setSoundUnlocked] = createSignal<boolean>(
+    soundService.isAudioUnlocked(),
+  );
   const [matchState, setMatchState] = createStore<MatchState>({
     player1: {
       name: t(defaultLanguage, "player1Default"),
@@ -38,6 +42,10 @@ export default function Game() {
   });
   const [config, setConfig] = createStore<GameConfig>({
     ...defaultGameConfig,
+  });
+
+  createEffect(() => {
+    soundService.setLanguage(config.language);
   });
 
   const setLanguage = (lang: Language) => {
@@ -67,6 +75,11 @@ export default function Game() {
   };
 
   onMount(() => {
+    const unsubscribeSound = soundService.onUnlockChange((unlocked) => {
+      setSoundUnlocked(unlocked);
+    });
+    onCleanup(unsubscribeSound);
+
     if (globalThis.localStorage) {
       const loadedConfig = JSON.parse(localStorage.getItem("config") ?? "{}");
       let activeLang: Language = defaultLanguage;
@@ -233,6 +246,19 @@ export default function Game() {
       </div>
 
       <Show when={mode() !== GameMode.Setup}>
+        <Show when={!soundUnlocked()}>
+          <button
+            type="button"
+            id="sound-status-button"
+            data-testid="sound-status-button"
+            onClick={() => soundService.unlock()}
+            title={t(config.language, "soundLocked")}
+            class="fixed left-0 bottom-0 ml-4 mb-4 px-3 py-2 flex items-center gap-2 font-mono text-xs md:text-sm font-bold uppercase bg-amber-300 text-black border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 cursor-pointer selectable"
+          >
+            <span aria-hidden="true">🔇</span>
+            <span>{t(config.language, "soundLocked")}</span>
+          </button>
+        </Show>
         <Menu>
           <ul class="min-w-24 text-center mb-2 bg-white border border-b-4 border-r-4 box-shadow border-black font-mono font-bold divide-y-2 divide-y-black">
             <Show when={mode() === GameMode.Game}>
