@@ -35,19 +35,19 @@ export default function PlayerScore(props: PlayerScoreProps) {
   createEffect(() => {
     const currentScore = props.score;
     const prevScore = previousScore();
-
+    
     if (currentScore !== prevScore) {
       setIsAnimating(true);
-
+      
       // Determine the type of score change
       if (currentScore > prevScore) {
         setScoreChange('increase');
       } else if (currentScore < prevScore) {
         setScoreChange('decrease');
       }
-
+      
       setPreviousScore(currentScore);
-
+      
       // Reset animation after duration
       setTimeout(() => {
         setIsAnimating(false);
@@ -99,7 +99,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
           data-testid={`${props.testid}-name`}
         >
           {props.name}
-
+          
         </span>
       </div>
       <div classList={{ "flex mx-4": true, "flex-row-reverse": props.reverse }}>

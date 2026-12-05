@@ -38,7 +38,7 @@ export default function PlayingGame(props: PlayingGameProps) {
   const [showAdvancedConfig, setShowAdvancedConfig] = createSignal(false);
   const [player1RedNumber, setPlayer1RedNumber] = createSignal(false);
   const [player2RedNumber, setPlayer2RedNumber] = createSignal(false);
-
+  
   // Backlog service setup
   let backlogService: BacklogService | null = null;
 
@@ -80,10 +80,10 @@ export default function PlayingGame(props: PlayingGameProps) {
 
   // Check if match has not started (no scores and no games played)
   const matchHasNotStarted = () => {
-    return props.matchState.player1.score === 0 &&
-      props.matchState.player2.score === 0 &&
-      props.matchState.player1.games === 0 &&
-      props.matchState.player2.games === 0;
+    return props.matchState.player1.score === 0 && 
+           props.matchState.player2.score === 0 && 
+           props.matchState.player1.games === 0 && 
+           props.matchState.player2.games === 0;
   };
 
   // Handle choosing initial server
@@ -112,7 +112,7 @@ export default function PlayingGame(props: PlayingGameProps) {
   const player1Scored = () => {
     props.setMatchState((state) => {
       const nextScore = state.player1.score + 1;
-
+      
       // Play score sound with updated scores
       // When sides are swapped, announce scores in visual order (left player, right player)
       if (props.matchState.swapped) {
@@ -120,12 +120,12 @@ export default function PlayingGame(props: PlayingGameProps) {
       } else {
         soundService.playScoreSound(nextScore, state.player2.score);
       }
-
+      
       // If this is the first score and no initial server is set, default to player1
-      const needsInitialServer = !state.initialServer &&
-        state.player1.score === 0 && state.player2.score === 0 &&
+      const needsInitialServer = !state.initialServer && 
+        state.player1.score === 0 && state.player2.score === 0 && 
         state.player1.games === 0 && state.player2.games === 0;
-
+      
       // check for win
       if (
         nextScore >= props.config.winningScore &&
@@ -173,7 +173,7 @@ export default function PlayingGame(props: PlayingGameProps) {
   const player2Scored = () => {
     props.setMatchState((state) => {
       const nextScore = state.player2.score + 1;
-
+      
       // Play score sound with updated scores
       // When sides are swapped, announce scores in visual order (left player, right player)
       if (props.matchState.swapped) {
@@ -181,12 +181,12 @@ export default function PlayingGame(props: PlayingGameProps) {
       } else {
         soundService.playScoreSound(state.player1.score, nextScore);
       }
-
+      
       // If this is the first score and no initial server is set, default to player1
-      const needsInitialServer = !state.initialServer &&
-        state.player1.score === 0 && state.player2.score === 0 &&
+      const needsInitialServer = !state.initialServer && 
+        state.player1.score === 0 && state.player2.score === 0 && 
         state.player1.games === 0 && state.player2.games === 0;
-
+      
       // check for win
       if (
         nextScore >= props.config.winningScore &&
@@ -267,46 +267,46 @@ export default function PlayingGame(props: PlayingGameProps) {
     const currentServer = calculateCurrentServer();
     return props.matchState.swapped
       ? {
-        ...props.matchState.player2,
-        onScore: player2Scored,
-        onCorrection: player2Correction,
-        redNumber: player2RedNumber,
-        isServing: currentServer === 'player2',
-        onChooseInitialServer: choosePlayer2AsInitialServer,
-        isChosenAsInitialServer: props.matchState.initialServer === 'player2',
-      }
+          ...props.matchState.player2,
+          onScore: player2Scored,
+          onCorrection: player2Correction,
+          redNumber: player2RedNumber,
+          isServing: currentServer === 'player2',
+          onChooseInitialServer: choosePlayer2AsInitialServer,
+          isChosenAsInitialServer: props.matchState.initialServer === 'player2',
+        }
       : {
-        ...props.matchState.player1,
-        onScore: player1Scored,
-        onCorrection: player1Correction,
-        redNumber: player1RedNumber,
-        isServing: currentServer === 'player1',
-        onChooseInitialServer: choosePlayer1AsInitialServer,
-        isChosenAsInitialServer: props.matchState.initialServer === 'player1',
-      };
+          ...props.matchState.player1,
+          onScore: player1Scored,
+          onCorrection: player1Correction,
+          redNumber: player1RedNumber,
+          isServing: currentServer === 'player1',
+          onChooseInitialServer: choosePlayer1AsInitialServer,
+          isChosenAsInitialServer: props.matchState.initialServer === 'player1',
+        };
   };
 
   const rightPlayer = (): SidePlayer => {
     const currentServer = calculateCurrentServer();
     return props.matchState.swapped
       ? {
-        ...props.matchState.player1,
-        onScore: player1Scored,
-        onCorrection: player1Correction,
-        redNumber: player1RedNumber,
-        isServing: currentServer === 'player1',
-        onChooseInitialServer: choosePlayer1AsInitialServer,
-        isChosenAsInitialServer: props.matchState.initialServer === 'player1',
-      }
+          ...props.matchState.player1,
+          onScore: player1Scored,
+          onCorrection: player1Correction,
+          redNumber: player1RedNumber,
+          isServing: currentServer === 'player1',
+          onChooseInitialServer: choosePlayer1AsInitialServer,
+          isChosenAsInitialServer: props.matchState.initialServer === 'player1',
+        }
       : {
-        ...props.matchState.player2,
-        onScore: player2Scored,
-        onCorrection: player2Correction,
-        redNumber: player2RedNumber,
-        isServing: currentServer === 'player2',
-        onChooseInitialServer: choosePlayer2AsInitialServer,
-        isChosenAsInitialServer: props.matchState.initialServer === 'player2',
-      };
+          ...props.matchState.player2,
+          onScore: player2Scored,
+          onCorrection: player2Correction,
+          redNumber: player2RedNumber,
+          isServing: currentServer === 'player2',
+          onChooseInitialServer: choosePlayer2AsInitialServer,
+          isChosenAsInitialServer: props.matchState.initialServer === 'player2',
+        };
   };
 
   const handleKeyUp = (ev: KeyboardEvent) => {
@@ -350,7 +350,7 @@ export default function PlayingGame(props: PlayingGameProps) {
       console.log("added event listener");
       globalThis.addEventListener("keyup", handleKeyUp);
     }
-
+    
     // Initialize backlog service if URL is configured
     if (props.config.backlogUrl) {
       backlogService = new BacklogService(
@@ -367,11 +367,11 @@ export default function PlayingGame(props: PlayingGameProps) {
       console.log("Started backlog service for:", props.config.backlogUrl);
     }
   });
-
+  
   // Effect to handle backlog URL changes
   createEffect(() => {
     const url = props.config.backlogUrl;
-
+    
     if (url && backlogService) {
       // Update existing service
       backlogService.updateUrl(url);
@@ -396,12 +396,12 @@ export default function PlayingGame(props: PlayingGameProps) {
       console.log("Stopped backlog service");
     }
   });
-
+  
   onCleanup(() => {
     if (globalThis.removeEventListener) {
       globalThis.removeEventListener("keyup", handleKeyUp);
     }
-
+    
     // Stop backlog service
     if (backlogService) {
       backlogService.stop();
