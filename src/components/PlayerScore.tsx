@@ -21,6 +21,7 @@ interface PlayerScoreProps {
   onChooseInitialServer?: Function;
   isChosenAsInitialServer: boolean;
   onSwapSides?: Function;
+  buttonLabel: string;
 }
 
 export default function PlayerScore(props: PlayerScoreProps) {
@@ -162,7 +163,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
                 onClick={() => props.onSwapSides?.()}
                 data-testid="swap-sides-button"
               >
-                {t(props.lang, "swapSides")}
+                {t(props.lang, "swapSides")} ({props.buttonLabel})
               </button>
             </div>
           )}
@@ -209,7 +210,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
                   onClick={() => props.onSwapSides?.()}
                   data-testid="swap-sides-button"
                 >
-                  {t(props.lang, "swapSides")}
+                  {t(props.lang, "swapSides")} ({props.buttonLabel})
                 </button>
               </div>
             )}

@@ -80,6 +80,10 @@ const translations = {
     switchSidesQuestion: "Switch Sides?",
     switchSidesInfo:
       "It is traditional to switch sides between games in a match. The scoreboard can swap sides to match if you want.",
+    carryButtons: "Carry Buttons",
+    carryButtonsQuestion: "Players carry buttons with them?",
+    carryButtonsInfo:
+      "When checked (default), each button always scores for its assigned player. Uncheck if buttons stay fixed on each side of the table—when sides are swapped, received payload button clicks will automatically score for the player now on that side.",
     autoRestart: "Auto Restart",
     autoRestartQuestion: "Auto Restart Games/Matches?",
     autoRestartInfo:
@@ -174,6 +178,10 @@ const translations = {
     switchSidesQuestion: "Keisti puses?",
     switchSidesInfo:
       "Įprastai žaidėjai keičiasi pusėmis po kiekvieno seto. Švieslentė gali automatiškai sukeisti puses.",
+    carryButtons: "Mygtukų nešiojimas",
+    carryButtonsQuestion: "Žaidėjai nešasi mygtukus su savimi?",
+    carryButtonsInfo:
+      "Kai pažymėta (numatyta), kiekvienas mygtukas visada skaičiuoja taškus priskirtam žaidėjui. Atžymėkite, jei mygtukai lieka prie stalo pusių – pasikeitus pusėmis, gauti mygtukų paspaudimai automatiškai skaičiuosis tos pusės žaidėjui.",
     autoRestart: "Automatinis paleidimas",
     autoRestartQuestion: "Automatiškai pradėti naują setą/mačą?",
     autoRestartInfo:

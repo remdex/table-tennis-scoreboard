@@ -20,6 +20,7 @@ export type GameConfig = {
   scoreCorrectionKey: string;
   winningScore: number;
   switchSides: boolean;
+  carryButtons: boolean;
   player1CorrectionKey: string;
   player2CorrectionKey: string;
   autoRestart: boolean;
@@ -71,6 +72,7 @@ export const defaultGameConfig: GameConfig = {
   matchLength: 5,
   winningScore: 11,
   switchSides: true,
+  carryButtons: true,
   autoRestart: false,
   showScoreButtons: true,
   player1Key: "ArrowLeft",

@@ -159,6 +159,25 @@ export default function Game() {
     }
   };
 
+  const resetMatch = () => {
+    setMatchState((state) => ({
+      player1: {
+        name: state.player1.name,
+        score: 0,
+        games: 0,
+      },
+      player2: {
+        name: state.player2.name,
+        score: 0,
+        games: 0,
+      },
+      gameLog: [],
+      swapped: state.swapped,
+      initialServer: state.initialServer,
+    }));
+    setMode(GameMode.Game);
+  };
+
   return (
     <div
       classList={{
@@ -240,6 +259,16 @@ export default function Game() {
                 </button>
               </li>
             </Show>
+            <li class="p-2">
+              <button
+                class="cursor-pointer whitespace-nowrap"
+                onClick={resetMatch}
+                title={t(config.language, "newMatch")}
+                data-testid="menu-new-match-button"
+              >
+                {t(config.language, "newMatch")}
+              </button>
+            </li>
             <li class="p-2">
               <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}help`} target="_blank" data-testid="help-button">
                 {t(config.language, "help")}

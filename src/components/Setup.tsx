@@ -133,6 +133,7 @@ export default function Setup(props: SetupProps) {
       data.get("player2Name") ?? props.matchState.player2.name;
 
     const switchSides = data.get("switchSides") === "on" || false;
+    const carryButtons = data.get("carryButtons") === "on" || false;
     const autoRestart = data.get("autoRestart") === "on" || false;
     const showScoreButtons = data.get("showScoreButtons") === "on" || false;
     const backlogUrl = data.get("backlogUrl") as string || undefined;
@@ -141,6 +142,7 @@ export default function Setup(props: SetupProps) {
       matchLength,
       winningScore,
       switchSides,
+      carryButtons,
       autoRestart,
       showScoreButtons,
       backlogUrl,
@@ -365,6 +367,35 @@ export default function Setup(props: SetupProps) {
             </summary>
             <p class="font-mono">
               {t(selectedLang(), "switchSidesInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "carryButtons")}
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="carryButtons"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>{t(selectedLang(), "carryButtonsQuestion")}</span>
+              <input
+                type="checkbox"
+                id="carryButtons"
+                name="carryButtons"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="carry-buttons-input"
+                checked={props.config.carryButtons}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "carryButtonsInfo")}
             </p>
           </details>
         </div>

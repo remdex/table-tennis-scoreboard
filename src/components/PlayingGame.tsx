@@ -32,6 +32,7 @@ interface SidePlayer {
   isServing: boolean;
   onChooseInitialServer?: Function;
   isChosenAsInitialServer: boolean;
+  buttonLabel: string;
 }
 
 export default function PlayingGame(props: PlayingGameProps) {
@@ -265,6 +266,8 @@ export default function PlayingGame(props: PlayingGameProps) {
   };
   const leftPlayer = (): SidePlayer => {
     const currentServer = calculateCurrentServer();
+    const buttonLabel =
+      props.config.carryButtons && props.matchState.swapped ? "P2" : "P1";
     return props.matchState.swapped
       ? {
           ...props.matchState.player2,
@@ -274,6 +277,7 @@ export default function PlayingGame(props: PlayingGameProps) {
           isServing: currentServer === 'player2',
           onChooseInitialServer: choosePlayer2AsInitialServer,
           isChosenAsInitialServer: props.matchState.initialServer === 'player2',
+          buttonLabel,
         }
       : {
           ...props.matchState.player1,
@@ -283,11 +287,14 @@ export default function PlayingGame(props: PlayingGameProps) {
           isServing: currentServer === 'player1',
           onChooseInitialServer: choosePlayer1AsInitialServer,
           isChosenAsInitialServer: props.matchState.initialServer === 'player1',
+          buttonLabel,
         };
   };
 
   const rightPlayer = (): SidePlayer => {
     const currentServer = calculateCurrentServer();
+    const buttonLabel =
+      props.config.carryButtons && props.matchState.swapped ? "P1" : "P2";
     return props.matchState.swapped
       ? {
           ...props.matchState.player1,
@@ -297,6 +304,7 @@ export default function PlayingGame(props: PlayingGameProps) {
           isServing: currentServer === 'player1',
           onChooseInitialServer: choosePlayer1AsInitialServer,
           isChosenAsInitialServer: props.matchState.initialServer === 'player1',
+          buttonLabel,
         }
       : {
           ...props.matchState.player2,
@@ -306,6 +314,7 @@ export default function PlayingGame(props: PlayingGameProps) {
           isServing: currentServer === 'player2',
           onChooseInitialServer: choosePlayer2AsInitialServer,
           isChosenAsInitialServer: props.matchState.initialServer === 'player2',
+          buttonLabel,
         };
   };
 
@@ -345,6 +354,38 @@ export default function PlayingGame(props: PlayingGameProps) {
       }
     }
   };
+  const backlogButton1Scored = () => {
+    if (!props.config.carryButtons && props.matchState.swapped) {
+      player2Scored();
+    } else {
+      player1Scored();
+    }
+  };
+
+  const backlogButton2Scored = () => {
+    if (!props.config.carryButtons && props.matchState.swapped) {
+      player1Scored();
+    } else {
+      player2Scored();
+    }
+  };
+
+  const backlogButton1Correction = () => {
+    if (!props.config.carryButtons && props.matchState.swapped) {
+      player2Correction();
+    } else {
+      player1Correction();
+    }
+  };
+
+  const backlogButton2Correction = () => {
+    if (!props.config.carryButtons && props.matchState.swapped) {
+      player1Correction();
+    } else {
+      player2Correction();
+    }
+  };
+
   onMount(() => {
     if (globalThis.addEventListener) {
       console.log("added event listener");
@@ -357,10 +398,10 @@ export default function PlayingGame(props: PlayingGameProps) {
         props.config.backlogUrl,
         props.setMatchState,
         props.setMode,
-        player1Scored,
-        player2Scored,
-        player1Correction,
-        player2Correction,
+        backlogButton1Scored,
+        backlogButton2Scored,
+        backlogButton1Correction,
+        backlogButton2Correction,
         props.newGame
       );
       backlogService.start();
@@ -381,10 +422,10 @@ export default function PlayingGame(props: PlayingGameProps) {
         url,
         props.setMatchState,
         props.setMode,
-        player1Scored,
-        player2Scored,
-        player1Correction,
-        player2Correction,
+        backlogButton1Scored,
+        backlogButton2Scored,
+        backlogButton1Correction,
+        backlogButton2Correction,
         props.newGame
       );
       backlogService.start();
@@ -431,6 +472,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         onChooseInitialServer={leftPlayer().onChooseInitialServer}
         isChosenAsInitialServer={leftPlayer().isChosenAsInitialServer}
         onSwapSides={props.onSwapSides}
+        buttonLabel={leftPlayer().buttonLabel}
         testid="left"
       />
       <PlayerScore
@@ -451,6 +493,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         onChooseInitialServer={rightPlayer().onChooseInitialServer}
         isChosenAsInitialServer={rightPlayer().isChosenAsInitialServer}
         onSwapSides={props.onSwapSides}
+        buttonLabel={rightPlayer().buttonLabel}
         testid="right"
       />
     </main>
