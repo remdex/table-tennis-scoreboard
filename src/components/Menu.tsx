@@ -31,7 +31,15 @@ export default function Menu(props: PropsWithChildren) {
   });
 
   return (
-    <div ref={ref} id="menu" class="fixed right-0 bottom-0 mr-4 mb-4">
+    <div
+      ref={ref}
+      id="menu"
+      class="fixed right-0 bottom-0 mr-4 mb-4 transition-opacity duration-200 hover:opacity-100"
+      classList={{
+        "opacity-50": !open(),
+        "opacity-100": open(),
+      }}
+    >
       <Show when={open()}>
         <nav
           class="absolute -translate-y-full top-0 right-0 z-50"
