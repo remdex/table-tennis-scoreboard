@@ -101,6 +101,7 @@ const translations = {
       "If you have more keys available, you might want to bind keys to make corrections instantly with a single keybind instead of having to go to correction mode.",
     gameFlowBacklog: "Game Flow Backlog",
     backlogUrl: "Backlog URL",
+    backlogPollInterval: "Polling Interval",
     backlogInfo:
       "Enter a URL that returns game events in JSON format. The system will poll this URL for new events.",
     done: "Done",
@@ -201,6 +202,7 @@ const translations = {
       "Jei turite daugiau klavišų, galite priskirti atskirus klavišus greitam taško atėmimui neįjungiant korekcijos režimo.",
     gameFlowBacklog: "Įvykių srautas (Backlog)",
     backlogUrl: "Backlog URL",
+    backlogPollInterval: "Tikrinimo intervalas",
     backlogInfo:
       "Įveskite URL, grąžinantį žaidimo įvykius JSON formatu. Sistema automatiškai tikrins šį URL dėl naujų įvykių.",
     done: "Išsaugoti",

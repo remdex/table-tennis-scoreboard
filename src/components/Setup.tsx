@@ -1,6 +1,5 @@
 import { createSignal, type Setter } from "solid-js";
 import { GameMode, type GameConfig, type MatchState } from "./common";
-import ThankYou from "./ThankYou";
 import { normalizeLanguage, t, type Language } from "./i18n";
 
 interface SetupProps {
@@ -137,6 +136,11 @@ export default function Setup(props: SetupProps) {
     const autoRestart = data.get("autoRestart") === "on" || false;
     const showScoreButtons = data.get("showScoreButtons") === "on" || false;
     const backlogUrl = data.get("backlogUrl") as string || undefined;
+    const parsedPollInterval = parseInt(data.get("backlogPollIntervalMs") as string, 10);
+    const backlogPollIntervalMs =
+      parsedPollInterval === 500 || parsedPollInterval === 1000 || parsedPollInterval === 1500
+        ? parsedPollInterval
+        : 500;
     const language = normalizeLanguage((data.get("language") as string) || selectedLang());
     const nextConfig = {
       matchLength,
@@ -146,6 +150,7 @@ export default function Setup(props: SetupProps) {
       autoRestart,
       showScoreButtons,
       backlogUrl,
+      backlogPollIntervalMs,
       language,
       scoreCorrectionKey: scoreCorrectionKey(),
       player1Key: player1Key(),
@@ -510,6 +515,23 @@ export default function Setup(props: SetupProps) {
                 class="py-2 px-4 w-full font-mono bg-white border-2 border-black focus:outline-none"
               />
             </div>
+            <label
+              for="backlogPollIntervalMs"
+              class="mt-2 font-normal tracking-wider text-black font-sports"
+            >
+              {t(selectedLang(), "backlogPollInterval")}
+            </label>
+            <select
+              id="backlogPollIntervalMs"
+              name="backlogPollIntervalMs"
+              data-testid="backlog-poll-interval-select"
+              value={String(props.config.backlogPollIntervalMs ?? 500)}
+              class="py-2 px-4 w-full max-w-xs font-mono bg-white border-2 border-black focus:outline-none"
+            >
+              <option value="500">0.5 s</option>
+              <option value="1000">1 s</option>
+              <option value="1500">1.5 s</option>
+            </select>
           </div>
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
@@ -539,7 +561,6 @@ export default function Setup(props: SetupProps) {
           {t(selectedLang(), "cancel")}
         </button>
       </section>
-      <ThankYou />
     </form>
   );
 }

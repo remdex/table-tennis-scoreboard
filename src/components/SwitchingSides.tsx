@@ -1,7 +1,6 @@
 import { type Setter, Show, onMount, onCleanup, createSignal } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
 import { GameMode, type MatchState, type GameConfig } from "./common";
-import ThankYou from "./ThankYou";
 import { defaultLanguage, t } from "./i18n";
 
 interface SwitchingSidesProps {
@@ -110,9 +109,6 @@ export default function SwitchingSides(props: SwitchingSidesProps) {
           </Show>
         </button>
       </section>
-      <div class="mt-8 text-white container max-w-2xl mx-auto">
-        <ThankYou />
-      </div>
     </div>
   );
 }

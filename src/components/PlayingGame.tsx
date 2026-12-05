@@ -402,20 +402,23 @@ export default function PlayingGame(props: PlayingGameProps) {
         backlogButton2Scored,
         backlogButton1Correction,
         backlogButton2Correction,
-        props.newGame
+        props.newGame,
+        props.config.backlogPollIntervalMs ?? 500
       );
       backlogService.start();
       console.log("Started backlog service for:", props.config.backlogUrl);
     }
   });
   
-  // Effect to handle backlog URL changes
+  // Effect to handle backlog URL and polling interval changes
   createEffect(() => {
     const url = props.config.backlogUrl;
+    const pollIntervalMs = props.config.backlogPollIntervalMs ?? 500;
     
     if (url && backlogService) {
       // Update existing service
       backlogService.updateUrl(url);
+      backlogService.updatePollInterval(pollIntervalMs);
     } else if (url && !backlogService) {
       // Create new service
       backlogService = new BacklogService(
@@ -426,7 +429,8 @@ export default function PlayingGame(props: PlayingGameProps) {
         backlogButton2Scored,
         backlogButton1Correction,
         backlogButton2Correction,
-        props.newGame
+        props.newGame,
+        pollIntervalMs
       );
       backlogService.start();
       console.log("Started backlog service for:", url);

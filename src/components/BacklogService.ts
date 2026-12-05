@@ -3,6 +3,7 @@ import { BacklogEventType, GameMode, type BacklogEvent, type MatchState } from "
 
 export class BacklogService {
   private url: string;
+  private pollIntervalMs: number;
   private timeoutId: number | null = null;
   private running: boolean = false;
   private isFetching: boolean = false;
@@ -16,9 +17,11 @@ export class BacklogService {
     private player2Scored: () => void,
     private player1Correction: () => void,
     private player2Correction: () => void,
-    private newGame: () => void
+    private newGame: () => void,
+    pollIntervalMs: number = 500
   ) {
     this.url = url;
+    this.pollIntervalMs = pollIntervalMs;
   }
 
   start() {
@@ -53,7 +56,7 @@ export class BacklogService {
         this.timeoutId = window.setTimeout(() => {
           this.timeoutId = null;
           this.poll();
-        }, 500);
+        }, this.pollIntervalMs);
       }
     }
   }
@@ -137,8 +140,25 @@ export class BacklogService {
   }
 
   updateUrl(newUrl: string) {
+    if (this.url === newUrl) {
+      return;
+    }
     this.url = newUrl;
     // Reset timestamp when URL changes to ensure we get all events
     this.lastFetchedTimestamp = "";
+  }
+
+  updatePollInterval(newIntervalMs: number) {
+    if (this.pollIntervalMs === newIntervalMs) {
+      return;
+    }
+    this.pollIntervalMs = newIntervalMs;
+    if (this.running && this.timeoutId !== null) {
+      window.clearTimeout(this.timeoutId);
+      this.timeoutId = window.setTimeout(() => {
+        this.timeoutId = null;
+        this.poll();
+      }, this.pollIntervalMs);
+    }
   }
 }

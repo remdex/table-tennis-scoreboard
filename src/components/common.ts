@@ -26,6 +26,7 @@ export type GameConfig = {
   autoRestart: boolean;
   showScoreButtons: boolean;
   backlogUrl?: string;
+  backlogPollIntervalMs: number;
   language: Language;
 };
 
@@ -68,6 +69,8 @@ const predefinedBacklogUrl =
   import.meta.env?.PUBLIC_BACKLOG_URL ||
   (isTasmotaBuild ? `${basePath}events` : undefined);
 
+export const BACKLOG_POLL_INTERVAL_OPTIONS = [500, 1000, 1500] as const;
+
 export const defaultGameConfig: GameConfig = {
   matchLength: 5,
   winningScore: 11,
@@ -81,5 +84,6 @@ export const defaultGameConfig: GameConfig = {
   player1CorrectionKey: "1",
   player2CorrectionKey: "2",
   backlogUrl: predefinedBacklogUrl,
+  backlogPollIntervalMs: 500,
   language: defaultLanguage,
 };

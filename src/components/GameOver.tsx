@@ -1,6 +1,5 @@
 import { onCleanup, onMount, createSignal, Show } from "solid-js";
 import type { MatchState, GameConfig } from "./common";
-import ThankYou from "./ThankYou";
 import { t } from "./i18n";
 
 interface GameOverProps {
@@ -121,9 +120,6 @@ export default function GameOver(props: GameOverProps) {
           {t(props.config.language, "newGame")}
         </button>
       </section>
-      <div class="mt-8 text-white container max-w-2xl mx-auto">
-        <ThankYou />
-      </div>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { defaultLanguage, type Language } from "./i18n";
  */
 export class SoundService {
   private readonly SLOT_SECONDS = 2; // 1s recording + 1s silence buffer per slot
+  private readonly LEAD_IN_SECONDS = 0.1; // Start non-zero slots 0.3s early into preceding silence
+  private readonly CLIP_PLAY_SECONDS = 1.2; // 1s speech + 0.2s extra tail into trailing silence
   private audioContext: AudioContext | null = null;
   private enabled: boolean = false;
   private audioQueue: Array<{ score: number; delay: number }> = [];
@@ -50,7 +52,7 @@ export class SoundService {
     if (typeof window === 'undefined') return Promise.resolve(false);
 
     if (this.audioContext && this.audioContext.state === 'suspended') {
-      this.audioContext.resume().catch(() => {});
+      this.audioContext.resume().catch(() => { });
     }
 
     if (!this.preloadedAudio) {
@@ -73,9 +75,9 @@ export class SoundService {
           audio.play().then(() => {
             setTimeout(() => {
               audio.pause();
-            }, 1000);
-          }).catch(() => {});
-        }, 1000);
+            }, Math.round(this.CLIP_PLAY_SECONDS * 1000));
+          }).catch(() => { });
+        }, Math.round(this.CLIP_PLAY_SECONDS * 1000));
       };
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === 'function') {
@@ -102,9 +104,9 @@ export class SoundService {
   private detectIpadDevice() {
     // Detect iPad and iPad-style devices
     const userAgent = navigator.userAgent.toLowerCase();
-    const isIpad = /ipad/.test(userAgent) || 
-                   (/macintosh/.test(userAgent) && 'ontouchend' in document);
-     // Seems single mp3 solution works better on iPad
+    const isIpad = /ipad/.test(userAgent) ||
+      (/macintosh/.test(userAgent) && 'ontouchend' in document);
+    // Seems single mp3 solution works better on iPad
     this.isIpadDevice = false; // isIpad;
   }
 
@@ -161,14 +163,14 @@ export class SoundService {
 
     try {
       this.audioQueue = [];
-      
+
       // Add both scores to queue (do not clear queue)
       this.audioQueue.push({ score: player1Score, delay: 0 });
 
       if (!this.isIpadDevice) {
         this.audioQueue.push({ score: player2Score, delay: 0 });
       }
-     
+
       // Start processing queue if not already running
       this.processAudioQueue();
     } catch (error) {
@@ -216,22 +218,22 @@ export class SoundService {
       this.preloadedAudio.preload = 'auto';
       this.preloadedAudio.volume = 1;
       this.preloadedAudio.src = this.getAudioSrc();
-      
+
       // Wait for audio to be ready
       return new Promise((resolve, reject) => {
         this.preloadedAudio!.oncanplaythrough = () => {
           resolve(this.preloadedAudio);
         };
-        
+
         this.preloadedAudio!.onerror = () => {
           reject(new Error('Failed to preload audio'));
         };
-        
+
         // Set a timeout to avoid hanging
         setTimeout(() => {
           reject(new Error('Audio preload timeout'));
         }, 5000);
-        
+
         this.preloadedAudio!.load();
       });
     } catch (error) {
@@ -258,20 +260,23 @@ export class SoundService {
           }
 
           // Calculate start time in the consolidated audio file (2s per slot: 1s speech + 1s silence)
+          // Start non-zero slots 0.3s earlier in the preceding silence so initial syllables never clip
           const slotIndex = score <= 16 ? score : 17;
-          const startTime = slotIndex * this.SLOT_SECONDS;
-          
+          const leadIn = slotIndex > 0 ? this.LEAD_IN_SECONDS : 0;
+          const startTime = slotIndex * this.SLOT_SECONDS - leadIn;
+          const playDurationMs = Math.round((this.CLIP_PLAY_SECONDS + leadIn) * 1000);
+
           // Set current time to start position
           audio.currentTime = startTime;
-          
+
           audio.play()
             .then(() => {
               this.setUnlocked(true);
-              // Stop after 1 second and resolve
+              // Stop after clip (+ lead-in) finishes and resolve
               setTimeout(() => {
                 audio.pause();
                 resolve();
-              }, 1000);
+              }, playDurationMs);
             })
             .catch((err) => {
               if (err?.name === 'NotAllowedError') {
@@ -280,7 +285,7 @@ export class SoundService {
               reject(err);
             });
         }
-        
+
       } catch (error) {
         reject(error);
       }
@@ -313,7 +318,7 @@ export class SoundService {
         // Calculate frequency based on score (higher scores = higher pitch)
         const baseFreq = 400; // Base frequency
         const frequency = baseFreq + (score * 25); // Increase frequency by 50Hz per point
-        
+
         oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
         oscillator.type = 'sine';
 
@@ -394,20 +399,21 @@ export class SoundService {
             return;
           }
 
-          // Use consolidated audio file with time-based playback (2s per slot)
+          // Use consolidated audio file with time-based playback (2s per slot, 0.3s lead-in)
           const slotIndex = winner === 'player1' ? 18 : 19; // 36s for home_won, 38s for guest_won
-          const startTime = slotIndex * this.SLOT_SECONDS;
-          
+          const startTime = slotIndex * this.SLOT_SECONDS - this.LEAD_IN_SECONDS;
+          const playDurationMs = Math.round((this.CLIP_PLAY_SECONDS + this.LEAD_IN_SECONDS) * 1000);
+
           // Set current time to start position
           audio.currentTime = startTime;
-          
+
           audio.play()
             .then(() => {
               this.setUnlocked(true);
-              // Stop after 1 second
+              // Stop after clip (+ lead-in) finishes
               setTimeout(() => {
                 audio.pause();
-              }, 1000);
+              }, playDurationMs);
             })
             .catch(error => {
               if (error?.name === 'NotAllowedError') {
@@ -436,14 +442,14 @@ export class SoundService {
       }
 
       // Define different sequences for each player
-      const frequencies = winner === 'player1' 
+      const frequencies = winner === 'player1'
         ? [523, 659, 784, 1047] // C5, E5, G5, C6 - ascending melody
         : [1047, 784, 659, 523]; // C6, G5, E5, C5 - descending melody
 
       // Play sequence of beeps
       frequencies.forEach((freq, index) => {
         const startTime = this.audioContext!.currentTime + (index * 0.2);
-        
+
         const oscillator = this.audioContext!.createOscillator();
         const gainNode = this.audioContext!.createGain();
 
@@ -491,14 +497,14 @@ export const soundService = (() => {
     soundServiceInstance = new SoundService();
   }
   return soundServiceInstance || {
-    playScoreSound: () => {},
-    playCorrectionSound: () => {},
-    playWinSound: () => {},
-    setEnabled: () => {},
+    playScoreSound: () => { },
+    playCorrectionSound: () => { },
+    playWinSound: () => { },
+    setEnabled: () => { },
     isEnabled: () => false,
-    setLanguage: (_lang: Language) => {},
+    setLanguage: (_lang: Language) => { },
     isAudioUnlocked: () => false,
-    onUnlockChange: (_cb: (unlocked: boolean) => void) => () => {},
+    onUnlockChange: (_cb: (unlocked: boolean) => void) => () => { },
     unlock: async () => false,
   };
 })();

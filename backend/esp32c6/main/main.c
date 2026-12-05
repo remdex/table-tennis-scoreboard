@@ -591,6 +591,16 @@ static void permit_zb_join(uint8_t seconds) {
              seconds, s_zb_channel, s_zb_pan_id);
 }
 
+static void close_zb_join(void) {
+    if (!s_zb_started) return;
+    esp_zb_lock_acquire(portMAX_DELAY);
+    esp_zb_bdb_close_network();
+    esp_zb_lock_release();
+    s_pairing_until_us = 0;
+    s_coex_boost_until_us = 0;
+    ESP_LOGI(TAG, "Zigbee permit join closed manually");
+}
+
 static void zb_bind_cb(esp_zb_zdp_status_t zdo_status, void *user_ctx) {
     uint16_t short_addr = (uint16_t)(uintptr_t)user_ctx;
     if (zdo_status == ESP_ZB_ZDP_STATUS_SUCCESS) {
@@ -1286,7 +1296,11 @@ static void boot_btn_task(void *arg) {
                 save_config();
                 esp_restart();
             } else if (held_ms >= 100 && !s_setup_ap_mode) {
-                permit_zb_join(180);
+                if (esp_timer_get_time() < s_pairing_until_us) {
+                    close_zb_join();
+                } else {
+                    permit_zb_join(180);
+                }
             }
         }
         vTaskDelay(pdMS_TO_TICKS(100));
