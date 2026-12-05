@@ -32,10 +32,17 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 | **Zigbee button click** | Brief Green Blink |
 | **Sending third-party URL request** | Solid Green while in progress (max 5 s), then Off |
 
+### Multilanguage Support (EN / LT)
+- **Web Scoreboard UI:** Switch between **English (`EN`)** and **Lithuanian (`LT`)** directly from the bottom-right menu (`EN | LT`) or in **Setup → Language** (saved in `localStorage`).
+- **Tasmota & ESP32-C6 Firmware Build:** Set `TT_LANG=en` or `TT_LANG=lt` in `.env.tasmota` (or pass `-- --lang=lt` to `npm run build:tasmota`). This sets the scoreboard's default language and generates `backend/esp32c6/main/tt_lang_config.h` so the ESP32-C6 `/tennis/config` HTML is compiled in that language.
+
 ### Compiling Firmware Locally (Docker — Recommended)
 Requires only **Node.js** and **Docker** (no local ESP-IDF installation needed):
 
 ```bash
+# 0. (Optional) Choose firmware HTML & default scoreboard language in .env.tasmota:
+#    TT_LANG=en   (or TT_LANG=lt)
+
 # 1. Build the /tennis/ web bundle (HTML, JS, fonts, scores.mp3)
 npm install
 npm run build:tasmota

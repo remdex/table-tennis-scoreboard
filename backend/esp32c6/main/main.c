@@ -32,6 +32,7 @@
 #include "ha/esp_zigbee_ha_standard.h"
 #include "zcl/esp_zigbee_zcl_common.h"
 #include "zboss_api.h"
+#include "tt_lang.h"
 
 static const char *TAG = "TT_C6";
 
@@ -895,7 +896,7 @@ static void reboot_timer_cb(void *arg) {
 
 static esp_err_t config_handler(httpd_req_t *req) {
     char query[1024] = "";
-    char notice[192] = "";
+    char notice[256] = "";
     bool should_reboot = false;
     bool should_zb_reset = false;
 
@@ -903,9 +904,9 @@ static esp_err_t config_handler(httpd_req_t *req) {
         char val[TT_MAX_URL_LEN];
         if (get_query_param(query, "permit", val, sizeof(val))) {
             permit_zb_join(180);
-            snprintf(notice, sizeof(notice), "Zigbee pairing open for 180 seconds (Ch %u)! Hold button on SNZB-01P for 5s now.", s_zb_channel);
+            snprintf(notice, sizeof(notice), TT_NOTICE_PERMIT_FMT, s_zb_channel);
         } else if (get_query_param(query, "zb_reset", val, sizeof(val))) {
-            snprintf(notice, sizeof(notice), "Resetting Zigbee network & rebooting to form on a clean channel...");
+            snprintf(notice, sizeof(notice), TT_NOTICE_ZB_RESET);
             should_zb_reset = true;
         } else if (get_query_param(query, "swap", val, sizeof(val))) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -915,7 +916,7 @@ static esp_err_t config_handler(httpd_req_t *req) {
             strncpy(s_p2_btn, tmp, sizeof(s_p2_btn));
             save_config();
             xSemaphoreGive(s_lock);
-            snprintf(notice, sizeof(notice), "Swapped Player 1 and Player 2 buttons.");
+            snprintf(notice, sizeof(notice), TT_NOTICE_SWAPPED);
         } else if (get_query_param(query, "p1", val, sizeof(val)) ||
                    get_query_param(query, "p2", val, sizeof(val))) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -929,7 +930,7 @@ static esp_err_t config_handler(httpd_req_t *req) {
             }
             save_config();
             xSemaphoreGive(s_lock);
-            snprintf(notice, sizeof(notice), "Saved button assignment.");
+            snprintf(notice, sizeof(notice), TT_NOTICE_BTNS_SAVED);
         } else if (get_query_param(query, "webhook", val, sizeof(val))) {
             /* Trim leading/trailing whitespace */
             char *p = val;
@@ -952,11 +953,11 @@ static esp_err_t config_handler(httpd_req_t *req) {
             xSemaphoreGive(s_lock);
 
             if (s_webhook_enabled && s_webhook_url[0] != '\0') {
-                snprintf(notice, sizeof(notice), "Payload URL activated! Button clicks will be sent directly (no local backlog).");
+                snprintf(notice, sizeof(notice), TT_NOTICE_WH_ACTIVE);
             } else if (s_webhook_enabled && s_webhook_url[0] == '\0') {
-                snprintf(notice, sizeof(notice), "Payload activated is checked, but URL is empty. Using local scoreboard mode.");
+                snprintf(notice, sizeof(notice), TT_NOTICE_WH_EMPTY);
             } else {
-                snprintf(notice, sizeof(notice), "Payload settings saved (inactive). Using local scoreboard mode.");
+                snprintf(notice, sizeof(notice), TT_NOTICE_WH_INACTIVE);
             }
         } else if (get_query_param(query, "ssid1", val, sizeof(val))) {
             xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -984,7 +985,7 @@ static esp_err_t config_handler(httpd_req_t *req) {
             }
             save_config();
             xSemaphoreGive(s_lock);
-            snprintf(notice, sizeof(notice), "Wi-Fi saved! Rebooting in 2 seconds...");
+            snprintf(notice, sizeof(notice), TT_NOTICE_WIFI_SAVED);
             should_reboot = true;
         }
     }
@@ -999,9 +1000,9 @@ static esp_err_t config_handler(httpd_req_t *req) {
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int n = 0;
     n += snprintf(html + n, html_cap - n,
-        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<!doctype html><html lang='" TT_HTML_LANG "'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        "<title>Table Tennis C6 Config</title>"
+        "<title>" TT_HTML_TITLE "</title>"
         "<style>body{font-family:sans-serif;max-width:520px;margin:20px auto;padding:0 16px;background:#1f2937;color:#fff}"
         "input,button{width:100%%;padding:10px;margin:6px 0 12px;font-size:16px;box-sizing:border-box}"
         "input[type='checkbox']{width:auto;margin:0 8px 0 0;transform:scale(1.2)}"
@@ -1012,7 +1013,7 @@ static esp_err_t config_handler(httpd_req_t *req) {
         ".note{background:#065f46;padding:10px;margin-bottom:14px;border-radius:6px}"
         ".hint{font-size:13px;color:#d1d5db;margin:0 0 10px}"
         ".row{display:flex;gap:8px}a{color:#93c5fd}</style></head><body>"
-        "<h2>Table Tennis ESP32-C6 Config</h2>");
+        "<h2>" TT_HTML_H2 "</h2>");
 
     if (notice[0]) {
         n += snprintf(html + n, html_cap - n, "<div class='note'>%s</div>", notice);
@@ -1022,75 +1023,73 @@ static esp_err_t config_handler(httpd_req_t *req) {
         int64_t rem_s = (s_pairing_until_us - esp_timer_get_time()) / 1000000LL;
         if (rem_s < 0) rem_s = 0;
         n += snprintf(html + n, html_cap - n,
-            "<div class='sec'><h3>1. Zigbee Buttons (Sonoff SNZB-01P)</h3>"
-            "<p class='hint'>Zigbee Channel: <strong>%u</strong> | PAN ID: <code>0x%04x</code>%s</p>"
+            "<div class='sec'><h3>" TT_SEC1_TITLE "</h3>"
+            "<p class='hint'>" TT_SEC1_ZB_INFO_FMT "</p>"
             "<form method='get' action='/tennis/config'><input type='hidden' name='permit' value='1'>"
-            "<button type='submit'>Open Zigbee Pairing (180s)</button></form>"
-            "<p><strong>Last seen / pressed:</strong> <code>%s</code> %s</p>",
+            "<button type='submit'>" TT_SEC1_BTN_PAIR "</button></form>"
+            "<p><strong>" TT_SEC1_LAST_SEEN "</strong> <code>%s</code> %s</p>",
             s_zb_channel, s_zb_pan_id,
-            rem_s > 0 ? " | <strong style='color:#c084fc'>PAIRING OPEN</strong>" : "",
-            s_last_btn[0] ? s_last_btn : "None yet (pair or press a button & refresh)",
+            rem_s > 0 ? TT_SEC1_PAIRING_OPEN_HTML : "",
+            s_last_btn[0] ? s_last_btn : TT_SEC1_NONE_YET,
             s_last_action);
 
         if (s_last_btn[0]) {
             n += snprintf(html + n, html_cap - n,
                 "<div class='row'>"
-                "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p1' value='%s'><button type='submit'>Use as Player 1</button></form>"
-                "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p2' value='%s'><button type='submit'>Use as Player 2</button></form>"
+                "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p1' value='%s'><button type='submit'>" TT_SEC1_USE_P1 "</button></form>"
+                "<form method='get' action='/tennis/config' style='flex:1'><input type='hidden' name='p2' value='%s'><button type='submit'>" TT_SEC1_USE_P2 "</button></form>"
                 "</div>", s_last_btn, s_last_btn);
         }
 
         n += snprintf(html + n, html_cap - n,
             "<form method='get' action='/tennis/config'>"
-            "<label>Player 1 Button ID</label><input name='p1' value='%s'>"
-            "<label>Player 2 Button ID</label><input name='p2' value='%s'>"
-            "<button type='submit'>Save Buttons</button></form>"
+            "<label>" TT_SEC1_P1_LABEL "</label><input name='p1' value='%s'>"
+            "<label>" TT_SEC1_P2_LABEL "</label><input name='p2' value='%s'>"
+            "<button type='submit'>" TT_SEC1_SAVE_BTNS "</button></form>"
             "<form method='get' action='/tennis/config'><input type='hidden' name='swap' value='1'>"
-            "<button type='submit'>Swap Player 1 &amp; Player 2</button></form>"
+            "<button type='submit'>" TT_SEC1_SWAP_BTNS "</button></form>"
             "<form method='get' action='/tennis/config'><input type='hidden' name='zb_reset' value='1'>"
-            "<button type='submit' class='sec-btn'>Reset Zigbee Network (Re-form Clean Channel)</button></form></div>",
+            "<button type='submit' class='sec-btn'>" TT_SEC1_RESET_ZB "</button></form></div>",
             s_p1_btn, s_p2_btn);
 
         n += snprintf(html + n, html_cap - n,
-            "<div class='sec'><h3>2. Button Click Target (Third-Party URL)</h3>"
-            "<p class='hint'>Check <strong>Payload activated</strong> and enter a URL to forward each click via HTTP(S) GET "
-            "with <code>?type=1..5</code> (or replace <code>{type}</code>), ignoring SSL certs with a 5s timeout and no local backlog. "
-            "If unchecked or empty, button clicks are handled locally by the built-in scoreboard.</p>"
-            "<p><strong>Current mode:</strong> %s</p>"
+            "<div class='sec'><h3>" TT_SEC2_TITLE "</h3>"
+            "<p class='hint'>" TT_SEC2_HINT "</p>"
+            "<p><strong>" TT_SEC2_MODE_LABEL "</strong> %s</p>"
             "<form method='get' action='/tennis/config'>"
-            "<label class='chk'><input type='checkbox' name='webhook_en' value='1'%s> Payload activated</label>"
-            "<label>Third-Party URL</label>"
+            "<label class='chk'><input type='checkbox' name='webhook_en' value='1'%s> " TT_SEC2_CHK_LABEL "</label>"
+            "<label>" TT_SEC2_URL_LABEL "</label>"
             "<input type='text' name='webhook' value='%s' placeholder='https://example.com/payload.php'>"
-            "<button type='submit'>Save Target URL</button></form>",
-            (s_webhook_enabled && s_webhook_url[0]) ? "Third-Party URL (Active)" : "Local Scoreboard",
+            "<button type='submit'>" TT_SEC2_SAVE_URL "</button></form>",
+            (s_webhook_enabled && s_webhook_url[0]) ? TT_SEC2_MODE_WEBHOOK : TT_SEC2_MODE_LOCAL,
             s_webhook_enabled ? " checked" : "",
             s_webhook_url);
 
         if (s_webhook_url[0]) {
             n += snprintf(html + n, html_cap - n,
                 "<form method='get' action='/tennis/config'><input type='hidden' name='webhook' value=''>"
-                "<button type='submit' class='sec-btn'>Clear URL (Use Local Scoreboard)</button></form>");
+                "<button type='submit' class='sec-btn'>" TT_SEC2_CLEAR_URL "</button></form>");
         }
         n += snprintf(html + n, html_cap - n, "</div>");
     }
 
     n += snprintf(html + n, html_cap - n,
-        "<div class='sec'><h3>%sWi-Fi &amp; IP Discovery Settings</h3>"
-        "<p class='hint'><strong>Bookmark this link</strong> to find the device IP after it connects to Wi-Fi:<br>"
+        "<div class='sec'><h3>%s" TT_SEC3_TITLE "</h3>"
+        "<p class='hint'>" TT_SEC3_HINT_1 "<br>"
         "<code>https://tt.qu.lt/ip.php?h=%s</code><br>"
-        "Or offline via mDNS: <code>http://tabletennis.local/tennis/</code></p>"
+        TT_SEC3_HINT_2 " <code>http://tabletennis.local/tennis/</code></p>"
         "<form method='get' action='/tennis/config'>"
-        "<label>Wi-Fi 1 SSID (Home)</label><input name='ssid1' value='%s' required>"
-        "<label>Wi-Fi 1 Password (leave blank to keep)</label><input type='password' name='pass1'>"
-        "<label>Wi-Fi 2 SSID (Optional Phone Hotspot)</label><input name='ssid2' value='%s'>"
-        "<label>Wi-Fi 2 Password (leave blank to keep)</label><input type='password' name='pass2'>"
-        "<label>IP Notify URL (leave blank to disable)</label>"
+        "<label>" TT_SEC3_SSID1 "</label><input name='ssid1' value='%s' required>"
+        "<label>" TT_SEC3_PASS1 "</label><input type='password' name='pass1'>"
+        "<label>" TT_SEC3_SSID2 "</label><input name='ssid2' value='%s'>"
+        "<label>" TT_SEC3_PASS2 "</label><input type='password' name='pass2'>"
+        "<label>" TT_SEC3_IP_URL "</label>"
         "<input type='text' name='ip_url' value='%s' placeholder='https://tt.qu.lt/ip.php?h={hash}&amp;ip={ip}'>"
-        "<button type='submit'>Save Wi-Fi &amp; Reboot</button></form></div>",
+        "<button type='submit'>" TT_SEC3_SAVE_WIFI "</button></form></div>",
         s_setup_ap_mode ? "" : "3. ", s_ip_hash, s_ssid1, s_ssid2, s_ip_url);
 
     if (!s_setup_ap_mode) {
-        n += snprintf(html + n, html_cap - n, "<p><a href='/tennis/'>&larr; Open Scoreboard</a></p>");
+        n += snprintf(html + n, html_cap - n, "<p><a href='/tennis/'>" TT_LINK_OPEN_BOARD "</a></p>");
     }
     n += snprintf(html + n, html_cap - n, "</body></html>");
     xSemaphoreGive(s_lock);

@@ -12,6 +12,7 @@ import SwitchingSides from "./SwitchingSides";
 import MatchOver from "./MatchOver";
 import Setup from "./Setup";
 import Menu from "./Menu";
+import { defaultLanguage, normalizeLanguage, t, type Language } from "./i18n";
 
 // TODO: make option to download match data
 // TODO: load initial config from localStorage
@@ -21,12 +22,12 @@ export default function Game() {
   const [mode, setMode] = createSignal<GameMode>(GameMode.Game);
   const [matchState, setMatchState] = createStore<MatchState>({
     player1: {
-      name: "Player 1",
+      name: t(defaultLanguage, "player1Default"),
       score: 0,
       games: 0,
     },
     player2: {
-      name: "Player 2",
+      name: t(defaultLanguage, "player2Default"),
       score: 0,
       games: 0,
     },
@@ -39,13 +40,44 @@ export default function Game() {
     ...defaultGameConfig,
   });
 
+  const setLanguage = (lang: Language) => {
+    const prevLang = config.language;
+    const nextConfig = { ...config, language: lang };
+    setConfig("language", lang);
+    if (globalThis.localStorage) {
+      localStorage.setItem("config", JSON.stringify(nextConfig));
+    }
+    setMatchState((state) => ({
+      ...state,
+      player1: {
+        ...state.player1,
+        name:
+          state.player1.name === t(prevLang, "player1Default")
+            ? t(lang, "player1Default")
+            : state.player1.name,
+      },
+      player2: {
+        ...state.player2,
+        name:
+          state.player2.name === t(prevLang, "player2Default")
+            ? t(lang, "player2Default")
+            : state.player2.name,
+      },
+    }));
+  };
+
   onMount(() => {
     if (globalThis.localStorage) {
       const loadedConfig = JSON.parse(localStorage.getItem("config") ?? "{}");
+      let activeLang: Language = defaultLanguage;
       if (loadedConfig instanceof Object) {
+        activeLang = normalizeLanguage(
+          loadedConfig.language ?? defaultLanguage
+        );
         setConfig({
           ...defaultGameConfig,
           ...loadedConfig,
+          language: activeLang,
         });
       }
       const player1Name = localStorage.getItem("player1Name");
@@ -55,11 +87,11 @@ export default function Game() {
         ...state,
         player1: {
           ...state.player1,
-          name: player1Name ?? state.player1.name,
+          name: player1Name ?? t(activeLang, "player1Default"),
         },
         player2: {
           ...state.player2,
-          name: player2Name ?? state.player2.name,
+          name: player2Name ?? t(activeLang, "player2Default"),
         },
         initialServer: initialServer || state.initialServer,
       }));
@@ -189,10 +221,10 @@ export default function Game() {
                 <button
                   class="cursor-pointer whitespace-nowrap"
                   data-testid="correction-button"
-                  title="Correct a scoring mistake"
+                  title={t(config.language, "correction")}
                   onClick={() => setMode(GameMode.Correction)}
                 >
-                  Correction
+                  {t(config.language, "correction")}
                 </button>
               </li>
             </Show>
@@ -201,31 +233,31 @@ export default function Game() {
                 <button
                   class="cursor-pointer whitespace-nowrap"
                   onClick={() => setMode(GameMode.Game)}
-                  title="Correct a scoring mistake"
+                  title={t(config.language, "correctionComplete")}
                   data-testid="end-correction-button"
                 >
-                  Correction Complete
+                  {t(config.language, "correctionComplete")}
                 </button>
               </li>
             </Show>
             <li class="p-2">
               <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}help`} target="_blank" data-testid="help-button">
-                Help
+                {t(config.language, "help")}
               </a>
             </li>
             <li class="p-2">
               <button
                 class="cursor-pointer"
                 onClick={() => setMode(GameMode.Setup)}
-                title="Configure Match Settings"
+                title={t(config.language, "setup")}
                 data-testid="setup-button"
               >
-                Setup
+                {t(config.language, "setup")}
               </button>
             </li>
             <li class="p-2">
               <button
-                class="cursor-pointer"
+                class="cursor-pointer whitespace-nowrap"
                 onClick={() => {
                   if (document.fullscreenElement) {
                     document.exitFullscreen();
@@ -233,10 +265,34 @@ export default function Game() {
                     document.documentElement.requestFullscreen();
                   }
                 }}
-                title="Toggle fullscreen mode"
+                title={t(config.language, "fullscreen")}
                 data-testid="fullscreen-button"
               >
-                Fullscreen
+                {t(config.language, "fullscreen")}
+              </button>
+            </li>
+            <li class="p-2 flex items-center justify-center gap-2">
+              <button
+                class="cursor-pointer px-1.5 py-0.5 rounded"
+                classList={{
+                  "bg-black text-white": config.language === "en",
+                  "text-gray-600": config.language !== "en",
+                }}
+                onClick={() => setLanguage("en")}
+                data-testid="lang-en-button"
+              >
+                EN
+              </button>
+              <button
+                class="cursor-pointer px-1.5 py-0.5 rounded"
+                classList={{
+                  "bg-black text-white": config.language === "lt",
+                  "text-gray-600": config.language !== "lt",
+                }}
+                onClick={() => setLanguage("lt")}
+                data-testid="lang-lt-button"
+              >
+                LT
               </button>
             </li>
           </ul>

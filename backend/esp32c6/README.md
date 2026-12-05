@@ -80,8 +80,13 @@ In **`http://<esp32-ip>/tennis/config`**, you can set a **Third-Party URL** (e.g
 
 ---
 
-## Rebuilding Firmware After Web UI Changes
+## Multilanguage Support (EN / LT)
+- **Scoreboard Web UI (`/tennis/`):** Supports **English (`EN`)** and **Lithuanian (`LT`)** via the bottom-right menu (`EN | LT`) or **Setup → Language** (saved in browser `localStorage`).
+- **Firmware Config HTML (`/tennis/config`):** Set `TT_LANG=en` or `TT_LANG=lt` in `.env.tasmota` (in the repository root) before running `npm run build:tasmota`. The build script sets the scoreboard's default language and generates `backend/esp32c6/main/tt_lang_config.h` so only the selected language's HTML strings are compiled into the firmware.
+
+## Rebuilding Firmware After Web UI or Language Changes
 ```bash
+# Optional: set TT_LANG=lt (or TT_LANG=en) in .env.tasmota, or pass -- --lang=lt
 npm run build:tasmota
 rm -rf backend/esp32c6/web && cp -r dist-tasmota/gz backend/esp32c6/web
 docker run --rm -v "$(pwd)/backend/esp32c6:/project" -w /project espressif/idf:v5.4 bash -c \

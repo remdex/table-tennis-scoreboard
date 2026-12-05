@@ -1,6 +1,7 @@
 import { onCleanup, onMount, createSignal, Show } from "solid-js";
 import type { MatchState, GameConfig } from "./common";
 import ThankYou from "./ThankYou";
+import { t } from "./i18n";
 
 interface MatchOverProps {
   matchState: MatchState;
@@ -102,12 +103,14 @@ export default function MatchOver(props: MatchOverProps) {
           class="pt-2 text-6xl font-normal font-sports tracking-wider"
           data-testid="wins-the-match"
         >
-          Wins the Match
+          {t(props.config.language, "winsTheMatch")}
         </h2>
       </header>
       <div class="flex justify-center w-full text-center mt-6">
         <h4 class="text-4xl font-normal font-sports px-4 border-b-4 border-black pb-2 tracking-wider">
-          {isSingleGameMatch() ? "Final Score" : "Final Standing"}
+          {isSingleGameMatch()
+            ? t(props.config.language, "finalScore")
+            : t(props.config.language, "finalStanding")}
         </h4>
       </div>
       <section class="flex px-4 max-w-2xl -mt-12 mx-auto justify-center space-x-8">
@@ -128,16 +131,16 @@ export default function MatchOver(props: MatchOverProps) {
       <Show when={props.config.autoRestart}>
         <section class="mt-2 flex w-full justify-center">
           <h6 class="font-mono font-bold uppercase text-2xl text-center">
-            Auto-restart in {countdown()} seconds...
+            {t(props.config.language, "autoRestartIn", { seconds: countdown() })}
             <br />
-            <span class="text-lg">Press any key to start now</span>
+            <span class="text-lg">{t(props.config.language, "pressAnyKeyNow")}</span>
           </h6>
         </section>
       </Show>
       <Show when={!props.config.autoRestart}>
         <section class="mt-2 flex w-full justify-center">
           <h6 class="font-mono font-bold uppercase text-2xl text-center">
-            Press any key or click the button below to start a new match
+            {t(props.config.language, "pressAnyKeyNewMatch")}
           </h6>
         </section>
       </Show>
@@ -147,7 +150,7 @@ export default function MatchOver(props: MatchOverProps) {
           onClick={startNewMatch}
           data-testid="new-match-button"
         >
-          New Match
+          {t(props.config.language, "newMatch")}
         </button>
       </section>
       <div class="mt-8 text-white container max-w-2xl mx-auto">

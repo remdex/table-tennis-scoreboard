@@ -2,6 +2,7 @@ import { type Setter, Show, onMount, onCleanup, createSignal } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
 import { GameMode, type MatchState, type GameConfig } from "./common";
 import ThankYou from "./ThankYou";
+import { defaultLanguage, t } from "./i18n";
 
 interface SwitchingSidesProps {
   setMode: Setter<GameMode>;
@@ -60,24 +61,29 @@ export default function SwitchingSides(props: SwitchingSidesProps) {
           class="text-7xl font-normal font-sports tracking-wider"
           data-testid="winner-text"
         >
-          Switch Ends
+          {t(props.config?.language ?? defaultLanguage, "switchEnds")}
         </h1>
       </header>
       <div class="flex justify-center w-full text-center mt-6">
         <h4 class="text-2xl font-normal font-sports px-4 pb-2 tracking-wider">
-          It's time to switch ends
+          {t(props.config?.language ?? defaultLanguage, "timeToSwitchEnds")}
         </h4>
       </div>
       <section class="mt-15 flex w-full justify-center">
         <h6 class="font-mono font-bold uppercase text-2xl text-center">
           <Show when={props.config?.autoRestart} fallback={
-            <Show when={props.isBeforeMatch} fallback="Press any key to start the next game...">
-              Press any key to start the new match...
+            <Show
+              when={props.isBeforeMatch}
+              fallback={t(props.config?.language ?? defaultLanguage, "pressAnyKeyNextGame")}
+            >
+              {t(props.config?.language ?? defaultLanguage, "pressAnyKeyStartNewMatch")}
             </Show>
           }>
-            Auto-starting in {countdown()} seconds...
+            {t(props.config?.language ?? defaultLanguage, "autoStartingIn", { seconds: countdown() })}
             <br />
-            <span class="text-lg">Press any key to start now</span>
+            <span class="text-lg">
+              {t(props.config?.language ?? defaultLanguage, "pressAnyKeyNow")}
+            </span>
           </Show>
         </h6>
       </section>
@@ -88,7 +94,7 @@ export default function SwitchingSides(props: SwitchingSidesProps) {
             onClick={handleSwapSides}
             data-testid="swap-sides-button"
           >
-            Swap Sides
+            {t(props.config?.language ?? defaultLanguage, "swapSides")}
           </button>
         </Show>
         <button
@@ -96,8 +102,11 @@ export default function SwitchingSides(props: SwitchingSidesProps) {
           onClick={startGame}
           data-testid="start-game-button"
         >
-          <Show when={props.isBeforeMatch} fallback="Start Game">
-            Start Match
+          <Show
+            when={props.isBeforeMatch}
+            fallback={t(props.config?.language ?? defaultLanguage, "startGame")}
+          >
+            {t(props.config?.language ?? defaultLanguage, "startMatch")}
           </Show>
         </button>
       </section>

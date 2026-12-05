@@ -1,3 +1,5 @@
+import { defaultLanguage, type Language } from "./i18n";
+
 export enum GameMode {
   GameOver = 0,
   MatchOver = 1,
@@ -23,6 +25,7 @@ export type GameConfig = {
   autoRestart: boolean;
   showScoreButtons: boolean;
   backlogUrl?: string;
+  language: Language;
 };
 
 export type Player = {
@@ -76,4 +79,5 @@ export const defaultGameConfig: GameConfig = {
   player1CorrectionKey: "1",
   player2CorrectionKey: "2",
   backlogUrl: predefinedBacklogUrl,
+  language: defaultLanguage,
 };

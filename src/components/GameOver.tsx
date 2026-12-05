@@ -1,6 +1,7 @@
 import { onCleanup, onMount, createSignal, Show } from "solid-js";
 import type { MatchState, GameConfig } from "./common";
 import ThankYou from "./ThankYou";
+import { t } from "./i18n";
 
 interface GameOverProps {
   matchState: MatchState;
@@ -78,12 +79,12 @@ export default function GameOver(props: GameOverProps) {
           class="text-7xl font-normal font-sports tracking-wider"
           data-testid="winner-text"
         >
-          {winnerName()} Wins!
+          {t(props.config.language, "wins", { name: winnerName() })}
         </h1>
       </header>
       <div class="flex justify-center w-full text-center mt-6">
         <h4 class="text-4xl font-normal font-sports px-4 border-b-4 border-black pb-2 tracking-wider">
-          Final Score
+          {t(props.config.language, "finalScore")}
         </h4>
       </div>
       <section class="flex px-4 max-w-2xl -mt-12 mx-auto justify-center space-x-8 font-bold">
@@ -98,16 +99,16 @@ export default function GameOver(props: GameOverProps) {
       <Show when={props.config.autoRestart}>
         <section class="mt-2 flex w-full justify-center">
           <h6 class="font-mono font-bold uppercase text-2xl text-center">
-            Auto-restart in {countdown()} seconds...
+            {t(props.config.language, "autoRestartIn", { seconds: countdown() })}
             <br />
-            <span class="text-lg">Press any key to start now</span>
+            <span class="text-lg">{t(props.config.language, "pressAnyKeyNow")}</span>
           </h6>
         </section>
       </Show>
       <Show when={!props.config.autoRestart}>
         <section class="mt-2 flex w-full justify-center">
           <h6 class="font-mono font-bold uppercase text-2xl text-center">
-            Press any key or click the button below to start a new game
+            {t(props.config.language, "pressAnyKeyNewGame")}
           </h6>
         </section>
       </Show>
@@ -117,7 +118,7 @@ export default function GameOver(props: GameOverProps) {
           onClick={startNewGame}
           data-testid="new-game-button"
         >
-          New Game
+          {t(props.config.language, "newGame")}
         </button>
       </section>
       <div class="mt-8 text-white container max-w-2xl mx-auto">

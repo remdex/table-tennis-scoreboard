@@ -19,7 +19,11 @@ From the project root directory, run:
 
 ```bash
 # Full build with sound (~1.2 MB raw, fits easily on ESP32-C6-N16)
+# Default language is read from .env.tasmota (TT_LANG=en or TT_LANG=lt)
 npm run build:tasmota
+
+# Optional: override language via CLI (en or lt)
+npm run build:tasmota -- --lang=lt
 
 # Optional: without sound (~451 KB raw / ~123 KB gz)
 npm run build:tasmota:nosound
@@ -34,7 +38,7 @@ This creates `dist-tasmota/raw/` with 7 files:
 - `fonts/sports-world.ttf`
 - `sound/scores.mp3`
 
-*(The Tasmota build automatically uses the `/tennis/` subpath and preconfigures Backlog URL to `/tennis/events`.)*
+*(The Tasmota build automatically uses the `/tennis/` subpath, preconfigures Backlog URL to `/tennis/events`, and defaults to `TT_LANG` from `.env.tasmota`. Users can also switch between **EN** and **LT** anytime in the scoreboard menu or Setup.)*
 
 ---
 
