@@ -27,7 +27,6 @@
 #include "nvs.h"
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
-#include "lwip/sockets.h"
 
 #include "esp_zigbee_core.h"
 #include "ha/esp_zigbee_ha_standard.h"
@@ -1127,23 +1126,11 @@ static esp_err_t config_handler(httpd_req_t *req) {
 
 static esp_err_t root_handler(httpd_req_t *req) {
     if (s_setup_ap_mode) {
-        httpd_resp_set_status(req, "302 Found");
-        httpd_resp_set_hdr(req, "Location", "http://192.168.4.1/tennis/config");
-        httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-        httpd_resp_send(req, NULL, 0);
-        return ESP_OK;
+        return config_handler(req);
     }
     httpd_resp_set_status(req, "302 Found");
     httpd_resp_set_hdr(req, "Location", "/tennis/");
     httpd_resp_send(req, NULL, 0);
-    return ESP_OK;
-}
-
-static esp_err_t captive_redirect_handler(httpd_req_t *req, httpd_err_code_t err) {
-    httpd_resp_set_status(req, "302 Found");
-    httpd_resp_set_hdr(req, "Location", "http://192.168.4.1/tennis/config");
-    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    httpd_resp_sendstr(req, "Redirecting to Wi-Fi setup...");
     return ESP_OK;
 }
 
@@ -1171,7 +1158,6 @@ static void start_http_server(void) {
     config.uri_match_fn = httpd_uri_match_wildcard;
     config.max_uri_handlers = 8;
     config.stack_size = 8192;
-    config.lru_purge_enable = true;
 
     httpd_handle_t server = NULL;
     ESP_ERROR_CHECK(httpd_start(&server, &config));
@@ -1187,75 +1173,6 @@ static void start_http_server(void) {
     httpd_register_uri_handler(server, &u_config);
     httpd_register_uri_handler(server, &u_tennis);
     httpd_register_uri_handler(server, &u_assets);
-
-    if (s_setup_ap_mode) {
-        httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, captive_redirect_handler);
-    }
-}
-
-/* ---------- Captive Portal DNS Server (Setup AP mode only) ---------- */
-
-static void dns_captive_task(void *arg) {
-    int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (sock < 0) {
-        ESP_LOGW(TAG, "Captive DNS: failed to create socket");
-        vTaskDelete(NULL);
-        return;
-    }
-
-    struct sockaddr_in addr = {0};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(53);
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-
-    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        ESP_LOGW(TAG, "Captive DNS: failed to bind port 53");
-        close(sock);
-        vTaskDelete(NULL);
-        return;
-    }
-
-    ESP_LOGI(TAG, "Captive portal DNS server started on UDP port 53 -> 192.168.4.1");
-
-    uint8_t buf[512];
-    while (1) {
-        struct sockaddr_in src = {0};
-        socklen_t srclen = sizeof(src);
-        int len = recvfrom(sock, buf, sizeof(buf) - 16, 0, (struct sockaddr *)&src, &srclen);
-        if (len < 12) continue;
-
-        /* Walk past first DNS question (QNAME + QTYPE(2) + QCLASS(2)) */
-        int pos = 12;
-        while (pos < len && buf[pos] != 0) {
-            if ((buf[pos] & 0xC0) == 0xC0) {
-                pos += 2;
-                break;
-            }
-            pos += buf[pos] + 1;
-        }
-        if (pos < len && buf[pos] == 0) pos++;
-        pos += 4; /* QTYPE + QCLASS */
-        if (pos > len || pos + 16 > (int)sizeof(buf)) continue;
-
-        /* Build standard response pointing any domain to 192.168.4.1 */
-        buf[2] = 0x81; /* QR=1, Opcode=0, AA=0, TC=0, RD=1 */
-        buf[3] = 0x80; /* RA=1, RCODE=0 (NoError) */
-        buf[4] = 0x00; buf[5] = 0x01; /* QDCOUNT = 1 */
-        buf[6] = 0x00; buf[7] = 0x01; /* ANCOUNT = 1 */
-        buf[8] = 0x00; buf[9] = 0x00; /* NSCOUNT = 0 */
-        buf[10] = 0x00; buf[11] = 0x00; /* ARCOUNT = 0 */
-
-        static const uint8_t answer[16] = {
-            0xC0, 0x0C,             /* Pointer to QNAME at offset 12 */
-            0x00, 0x01,             /* TYPE = A */
-            0x00, 0x01,             /* CLASS = IN */
-            0x00, 0x00, 0x00, 0x3C, /* TTL = 60s */
-            0x00, 0x04,             /* RDLENGTH = 4 */
-            192, 168, 4, 1          /* RDATA = 192.168.4.1 */
-        };
-        memcpy(buf + pos, answer, sizeof(answer));
-        sendto(sock, buf, pos + sizeof(answer), 0, (struct sockaddr *)&src, srclen);
-    }
 }
 
 /* ---------- Wi-Fi Setup ---------- */
@@ -1333,8 +1250,7 @@ static void start_setup_ap(void) {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_cfg));
     ESP_ERROR_CHECK(esp_wifi_start());
-    xTaskCreate(dns_captive_task, "dns_captive", 4096, NULL, 3, NULL);
-    ESP_LOGI(TAG, "Setup AP started (captive portal): SSID=%s (http://192.168.4.1/tennis/config)",
+    ESP_LOGI(TAG, "Setup AP started (open/no password): SSID=%s (open http://192.168.4.1/)",
              SETUP_AP_SSID);
 }
 
