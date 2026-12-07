@@ -1,0 +1,13 @@
+{
+  "name": "Table Tennis Scoreboard (ESP32-C6-N16, EN)",
+  "version": "1.0.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C6",
+      "parts": [
+        { "path": "table-tennis-esp32c6-n16-en.bin", "offset": 0 }
+      ]
+    }
+  ]
+}

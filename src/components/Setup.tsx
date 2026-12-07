@@ -545,6 +545,26 @@ export default function Setup(props: SetupProps) {
             </p>
           </details>
         </div>
+        {import.meta.env?.PUBLIC_TASMOTA_BUILD !== "1" && (
+          <div class="flex flex-col" data-testid="esp32-flash-section">
+            <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+              {t(selectedLang(), "flashSectionTitle")}
+            </h4>
+            <p class="font-mono mb-4">
+              {t(selectedLang(), "flashSectionInfo")}
+            </p>
+            <div>
+              <a
+                href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}flash`}
+                target="_blank"
+                data-testid="flash-button"
+                class="inline-block py-2 px-6 font-mono text-lg font-bold text-black uppercase bg-white border-t border-l border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable"
+              >
+                {t(selectedLang(), "flashDevice")}
+              </a>
+            </div>
+          </div>
+        )}
       </section>
       <section class="flex justify-start flex-row-reverse mx-auto gap-x-4 mb-8">
         <button

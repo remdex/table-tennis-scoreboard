@@ -1,0 +1,131 @@
+---
+import Layout from "../layouts/Layout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+<Layout title="Flash ESP32-C6 Firmware — Table Tennis Scoreboard" background="bg-gray-700">
+  <script
+    type="module"
+    src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"
+  ></script>
+
+  <main
+    class="container flex-1 max-w-3xl px-4 mx-auto mt-10 mb-16 text-gray-200"
+    id="main-content"
+  >
+    <header class="flex flex-col items-center w-full text-center">
+      <h1 class="text-4xl font-normal text-white font-sports">
+        ESP32-C6 Web Flasher
+      </h1>
+      <p class="mt-2 text-gray-300">
+        Install the standalone Table Tennis Scoreboard firmware directly from Chrome or Edge — no software required.
+      </p>
+    </header>
+
+    <section class="p-6 mt-8 bg-gray-800 border-2 border-black rounded-md shadow-lg space-y-6">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="flash-select" class="block mb-2 text-lg text-white font-sports">
+            1. Flash Size
+          </label>
+          <select
+            id="flash-select"
+            class="w-full px-3 py-2 font-mono text-black bg-white border-2 border-black"
+          >
+            <option value="n16" selected>ESP32-C6-N16 (16 MB)</option>
+            <option value="n8">ESP32-C6-N8 (8 MB)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="lang-select" class="block mb-2 text-lg text-white font-sports">
+            2. Language
+          </label>
+          <select
+            id="lang-select"
+            class="w-full px-3 py-2 font-mono text-black bg-white border-2 border-black"
+          >
+            <option value="en" selected>English (EN)</option>
+            <option value="lt">Lietuvių (LT)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pt-2 flex flex-col items-center gap-3">
+        <esp-web-install-button
+          id="install-btn"
+          manifest={`${base}firmware/manifest-n16-en.json`}
+        >
+          <button
+            slot="activate"
+            type="button"
+            class="px-8 py-3 font-mono text-xl font-bold text-black uppercase bg-green-500 border-t border-l border-b-4 border-r-4 border-black cursor-pointer hover:bg-green-400 active:border-b-0 active:border-r-0 active:border-t-4 active:border-l-4"
+          >
+            Connect &amp; Flash ESP32-C6
+          </button>
+          <span slot="unsupported" class="block p-3 font-mono text-sm text-amber-200 bg-amber-900/60 border border-amber-500 rounded text-center">
+            WebSerial is not supported in this browser. Please open this page in desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> over HTTPS.
+          </span>
+          <span slot="not-allowed" class="block p-3 font-mono text-sm text-amber-200 bg-amber-900/60 border border-amber-500 rounded text-center">
+            This page must be opened over <strong>HTTPS</strong> (or localhost) to flash over USB.
+          </span>
+        </esp-web-install-button>
+
+        <p class="text-sm text-gray-300 font-mono text-center">
+          Selected image:
+          <a
+            id="bin-download"
+            href={`${base}firmware/table-tennis-esp32c6-n16-en.bin`}
+            class="text-blue-300 underline hover:underline-offset-2"
+            download
+          >
+            table-tennis-esp32c6-n16-en.bin
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-8 space-y-3 border-t-2 border-gray-500 pt-6">
+      <h2 class="text-2xl font-bold text-white">After Flashing</h2>
+      <ol class="list-decimal list-inside space-y-2 text-gray-200">
+        <li>
+          Plug your ESP32-C6 into USB (if it doesn't appear, hold the <strong>BOOT</strong> button while plugging in or pressing <strong>RESET</strong>).
+        </li>
+        <li>
+          After flashing completes, press <strong>RESET</strong> on the board and connect your phone or PC to the open Wi-Fi network <code class="px-1 bg-gray-800 rounded">TableTennis-Setup</code>.
+        </li>
+        <li>
+          Open <code class="px-1 bg-gray-800 rounded">http://192.168.4.1/</code>, bookmark the IP lookup link, enter your Wi-Fi credentials, and click <strong>Save Wi-Fi &amp; Reboot</strong>.
+        </li>
+        <li>
+          Open <code class="px-1 bg-gray-800 rounded">http://tabletennis.local/tennis/config</code> (or your bookmarked IP link) to pair your two <strong>Sonoff SNZB-01P</strong> buttons.
+        </li>
+      </ol>
+      <p class="pt-4">
+        <a href={base} class="text-blue-300 underline hover:underline-offset-2">
+          &larr; Back to Scoreboard
+        </a>
+      </p>
+    </section>
+  </main>
+
+  <script is:inline define:vars={{ base }}>
+    const flashSelect = document.getElementById("flash-select");
+    const langSelect = document.getElementById("lang-select");
+    const installBtn = document.getElementById("install-btn");
+    const binDownload = document.getElementById("bin-download");
+
+    function updateManifest() {
+      const flash = flashSelect.value;
+      const lang = langSelect.value;
+      const manifestUrl = `${base}firmware/manifest-${flash}-${lang}.json`;
+      const binName = `table-tennis-esp32c6-${flash}-${lang}.bin`;
+      installBtn.setAttribute("manifest", manifestUrl);
+      binDownload.href = `${base}firmware/${binName}`;
+      binDownload.textContent = binName;
+    }
+
+    flashSelect.addEventListener("change", updateManifest);
+    langSelect.addEventListener("change", updateManifest);
+  </script>
+</Layout>

@@ -9,6 +9,7 @@ backend/esp32c6/sdkconfig.defaults.esp32c6
 backend/esp32c6/main/tt_lang_config.h
 backend/esp32c6/web/
 backend/esp32c6/*.bin
+public/firmware/*.bin
 backend/php/ips.json
 backend/php/backends/settings/db_config.local.php
 backend/php/backends/storage/*

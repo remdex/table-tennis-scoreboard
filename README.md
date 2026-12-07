@@ -5,7 +5,19 @@
 * Introduction how everything works - https://youtu.be/WpFh3e7tAFg
 * Watch how live it's used - https://youtu.be/vLBiCExWjcY
 * Live version - https://tt.qu.lt/
+* 1-Click ESP32-C6 Web Flasher (N16 / N8, EN / LT) - https://tt.qu.lt/flash/
 
+
+# 1-Click Flashing (No Software Needed)
+
+Have a brand-new **ESP32-C6-N16** (16 MB) or **ESP32-C6-N8** (8 MB)? Flash it straight from your browser in ~30 seconds — no downloads, no command line, no Python:
+
+1. Plug the ESP32-C6 into your computer via USB *(if it doesn't show up, hold the **BOOT** button while plugging in or pressing **RST**)*.
+2. Open **[https://tt.qu.lt/flash/](https://tt.qu.lt/flash/)** in desktop **Google Chrome** or **Microsoft Edge** *(also accessible from **Setup → ESP32-C6 Firmware → Flash ESP32-C6**)*.
+3. Choose your board (**N16** or **N8**) and language (**EN** or **LT**), click **Connect & Flash ESP32-C6**, select the USB serial port, and wait for it to finish.
+4. Press **RST** on the board and continue with the 4 steps below!
+
+> **Tip — Most reliable flashing method (CLI / AI assistant):** Web Serial flashing in the browser is convenient, but the most reliable way to flash is via CLI (`esptool.py`). If you don't want to figure out USB ports or commands yourself, install an AI CLI agent such as **Google Antigravity (`agy`)** or **Gemini CLI**, plug in your ESP32-C6, and simply ask it to flash this firmware — it will automatically detect the serial port, install `esptool` if needed, and flash the board for you.
 
 # Stupid Simple Instructions if you have already flashed ESP32-C6-N16/N8
 
@@ -52,10 +64,11 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 * **Tasmota Berry guide (for Sonoff ZBBridge Pro or wired GPIO buttons):** [backend/tasmota/README.md](backend/tasmota/README.md)
 * **SMLIGHT SLZB-06U (`zHub` Berry webhook script):** [backend/slzb/tennis_webhook.be](backend/slzb/tennis_webhook.be)
 
-### Quick Start (ESP32-C6-N16)
-1. **Flash** `backend/esp32c6/table-tennis-esp32c6-n16.bin` to offset `0x0` using [esptool-js](https://espressif.github.io/esptool-js/) in Chrome/Edge or:
+### Quick Start (ESP32-C6-N16 / N8)
+1. **Flash (easiest):** Open **[https://tt.qu.lt/flash/](https://tt.qu.lt/flash/)** in Chrome/Edge, pick **N16** or **N8** and **EN** or **LT**, and click **Connect & Flash ESP32-C6**.
+   *(Or flash manually to offset `0x0` using [esptool-js](https://espressif.github.io/esptool-js/) or `esptool.py`:)*
    ```bash
-   esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16.bin
+   esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16-en.bin
    ```
 2. **First boot:** Connect to open Wi-Fi `TableTennis-Setup` (no password), open `http://192.168.4.1/`, bookmark the shown IP lookup link (`https://tt.qu.lt/ip.php?h=<hash>`), enter your Home Wi-Fi (and optional Phone Hotspot as Wi-Fi 2), and click **Save Wi-Fi & Reboot**.
 3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (180s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button for 5 s to pair, then assign **Player 1** and **Player 2**.

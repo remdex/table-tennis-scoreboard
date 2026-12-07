@@ -20,6 +20,10 @@ const translations = {
     correctionComplete: "Correction Complete",
     help: "Help",
     setup: "Setup",
+    flashDevice: "Flash ESP32-C6",
+    flashSectionTitle: "ESP32-C6 Firmware",
+    flashSectionInfo:
+      "Flash the standalone ESP32-C6 (N16 / N8, EN / LT) Zigbee scoreboard firmware directly from Chrome or Edge over USB.",
     fullscreen: "Fullscreen",
     languageLabel: "Language",
     soundLocked: "Tap to enable sound",
@@ -122,6 +126,10 @@ const translations = {
     correctionComplete: "Baigti korekciją",
     help: "Pagalba",
     setup: "Nustatymai",
+    flashDevice: "Įrašyti ESP32-C6",
+    flashSectionTitle: "ESP32-C6 programinė įranga",
+    flashSectionInfo:
+      "Įrašykite atskirą ESP32-C6 (N16 / N8, EN / LT) Zigbee švieslentės programinę įrangą tiesiai iš Chrome arba Edge naršyklės per USB.",
     fullscreen: "Visas ekranas",
     languageLabel: "Kalba",
     soundLocked: "Paspauskite garsui įjungti",

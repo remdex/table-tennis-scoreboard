@@ -61,6 +61,10 @@ docker run --rm -v "$ROOT_DIR/backend/esp32c6:/project" -w /project espressif/id
 cp "$ROOT_DIR/backend/esp32c6/build/table_tennis_c6.bin" "$ROOT_DIR/backend/esp32c6/${FW_BIN}"
 cp "$ROOT_DIR/backend/esp32c6/build/storage.bin" "$ROOT_DIR/backend/esp32c6/${WEB_BIN}"
 
+if [ -d "$ROOT_DIR/public/firmware" ]; then
+  cp "$ROOT_DIR/backend/esp32c6/${MERGED_BIN}" "$ROOT_DIR/public/firmware/${MERGED_BIN}"
+fi
+
 echo ""
 echo "Built ESP32-C6 (${FLASH^^}, ${LANG_CODE^^}) artifacts:"
 ls -lh \

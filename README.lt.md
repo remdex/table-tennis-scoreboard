@@ -5,7 +5,19 @@
 * Pristatymas, kaip viskas veikia – https://youtu.be/WpFh3e7tAFg
 * Pažiūrėkite, kaip naudojama gyvai – https://youtu.be/vLBiCExWjcY
 * Gyva versija – https://tt.qu.lt/
+* Įrašymas per naršyklę vienu paspaudimu (ESP32-C6 N16 / N8, EN / LT) – https://tt.qu.lt/flash/
 
+
+# Paprastas įrašymas per naršyklę (be jokių programų)
+
+Turite naują **ESP32-C6-N16** (16 MB) arba **ESP32-C6-N8** (8 MB) plokštę? Įrašykite programinę įrangą tiesiai per naršyklę per ~30 sekundžių – nereikia nieko siųstis ar diegti:
+
+1. Prijunkite ESP32-C6 prie kompiuterio per USB *(jei įrenginys neatsiranda, laikykite **`BOOT`** mygtuką prijungdami kabelį arba paspausdami **`RST`**)*.
+2. Atidarykite **[https://tt.qu.lt/flash/](https://tt.qu.lt/flash/)** kompiuterinėje **Google Chrome** arba **Microsoft Edge** naršyklėje *(nuorodą taip pat rasite **Nustatymai → ESP32-C6 programinė įranga → Įrašyti ESP32-C6**)*.
+3. Pasirinkite plokštę (**N16** arba **N8**) ir kalbą (**EN** arba **LT**), paspauskite **Connect & Flash ESP32-C6**, pasirinkite USB prievadą ir palaukite, kol baigsis įrašymas.
+4. Paspauskite **`RST`** mygtuką ant plokštės ir atlikite 4 žingsnius žemiau!
+
+> **Patarimas – patikimiausias įrašymo būdas (CLI / AI asistentas):** Įrašymas per naršyklę (Web Serial) yra patogus, tačiau patikimiausias būdas yra per komandinę eilutę (`esptool.py`). Jei nenorite patys ieškoti USB prievadų ar rašyti komandų, įsidiekite AI komandinės eilutės įrankį, pvz., **Google Antigravity (`agy`)** arba **Gemini CLI**, prijunkite ESP32-C6 ir tiesiog paprašykite įrašyti programinę įrangą – jis pats ras tinkamą prievadą, prireikus įdiegs `esptool` ir įrašys failą už jus.
 
 # Labai paprastos instrukcijos, jei jau turite įrašytą ESP32-C6-N16/N8
 
@@ -52,10 +64,11 @@ Naudokite švieslentę 100 % lokaliai **ESP32-C6-N16** (16 MB atmintis) įrengin
 * **Tasmota Berry gidas (Sonoff ZBBridge Pro arba laidiniams GPIO mygtukams):** [backend/tasmota/README.md](backend/tasmota/README.md)
 * **SMLIGHT SLZB-06U (`zHub` Berry webhook skriptas):** [backend/slzb/tennis_webhook.be](backend/slzb/tennis_webhook.be)
 
-### Greita pradžia (ESP32-C6-N16)
-1. **Įrašykite** `backend/esp32c6/table-tennis-esp32c6-n16.bin` adresu `0x0` naudodami [esptool-js](https://espressif.github.io/esptool-js/) Chrome/Edge naršyklėje arba komandą:
+### Greita pradžia (ESP32-C6-N16 / N8)
+1. **Įrašykite (paprasčiausias būdas):** Atidarykite **[https://tt.qu.lt/flash/](https://tt.qu.lt/flash/)** Chrome/Edge naršyklėje, pasirinkite **N16** arba **N8** ir **EN** arba **LT**, tada paspauskite **Connect & Flash ESP32-C6**.
+   *(Arba įrašykite rankiniu būdu adresu `0x0` per [esptool-js](https://espressif.github.io/esptool-js/) arba `esptool.py`:)*
    ```bash
-   esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16.bin
+   esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16-lt.bin
    ```
 2. **Pirmas paleidimas:** Prisijunkite prie atviro Wi-Fi `TableTennis-Setup` (be slaptažodžio), atidarykite `http://192.168.4.1/`, išsisaugokite rodomą IP paieškos nuorodą (`https://tt.qu.lt/ip.php?h=<hash>`), įveskite namų Wi-Fi (ir, jei norite, telefono *hotspot* kaip Wi-Fi 2) ir paspauskite **Išsaugoti Wi-Fi ir perkrauti**.
 3. **Raskite ir suporuokite SNZB-01P mygtukus:** Atidarykite išsisaugotą `https://tt.qu.lt/ip.php?h=<hash>` nuorodą (arba **`http://tabletennis.local/tennis/config`** per mDNS), paspauskite **Atidaryti Zigbee poravimą (180s)** (arba trumpai paspauskite ESP32-C6 **BOOT** mygtuką), palaikykite kiekvieną SNZB-01P mygtuką 5 s poravimui ir priskirkite **1 žaidėjui** bei **2 žaidėjui**.
