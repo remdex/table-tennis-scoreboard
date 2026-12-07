@@ -2,7 +2,7 @@
 
 # Improvements
 
-* Introduction how everything works - https://youtu.be/WpFh3e7tAFg
+* Introduction how everything works - https://youtu.be/N5AVXLz9Qps
 * Watch how live it's used - https://youtu.be/vLBiCExWjcY
 * Live version - https://tt.qu.lt/
 * 1-Click ESP32-C6 Web Flasher (N16 / N8, EN / LT) - https://tt.qu.lt/flash/

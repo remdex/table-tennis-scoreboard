@@ -2,7 +2,7 @@
 
 # Patobulinimai
 
-* Pristatymas, kaip viskas veikia – https://youtu.be/WpFh3e7tAFg
+* Pristatymas, kaip viskas veikia – https://youtu.be/yradHw2KmRI
 * Pažiūrėkite, kaip naudojama gyvai – https://youtu.be/vLBiCExWjcY
 * Gyva versija – https://tt.qu.lt/
 * Įrašymas per naršyklę vienu paspaudimu (ESP32-C6 N16 / N8, EN / LT) – https://tt.qu.lt/flash/
