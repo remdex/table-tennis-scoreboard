@@ -515,6 +515,9 @@ export default function Setup(props: SetupProps) {
                 class="py-2 px-4 w-full font-mono bg-white border-2 border-black focus:outline-none"
               />
             </div>
+            <p class="font-mono text-sm" data-testid="backlog-hash-notice">
+              {t(selectedLang(), "backlogHashNotice")}
+            </p>
             <label
               for="backlogPollIntervalMs"
               class="mt-2 font-normal tracking-wider text-black font-sports"

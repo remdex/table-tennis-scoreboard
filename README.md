@@ -1,8 +1,47 @@
+*Language: **English** | [Lietuvių](README.lt.md)*
+
 # Improvements
 
 * Introduction how everything works - https://youtu.be/WpFh3e7tAFg
 * Watch how live it's used - https://youtu.be/vLBiCExWjcY
 * Live version - https://tt.qu.lt/
+
+
+# Stupid Simple Instructions if you have already flashed ESP32-C6-N16/N8
+
+Already have an ESP32-C6-N16/N8 flashed with this firmware and two **Sonoff SNZB-01P** Zigbee buttons? Follow these 4 steps — no coding or flashing needed:
+
+1. **Plug in USB power**
+   - Connect the ESP32-C6 to any USB charger, power bank, or TV USB port.
+   - The LED lights up **solid yellow** (booting) and then **slowly blinks blue** (ready for Wi-Fi setup).
+2. **Connect to Wi-Fi**
+   - On your phone or laptop, join the open Wi-Fi network **`TableTennis-Setup`** (no password).
+   - Open **`http://192.168.4.1/`** in your browser.
+   - **Bookmark** the personal IP lookup link shown on the page (`https://tt.qu.lt/ip.php?h=...`) so you can always find the device IP later.
+   - Enter your **Wi-Fi 1** name (SSID) and password (and optionally a **Wi-Fi 2** backup, e.g., your phone's hotspot), then click **Save Wi-Fi & Reboot**.
+   - Wait a few seconds: the LED blinks **cyan** while connecting and turns **off** once connected.
+3. **Pair your 2 Zigbee buttons**
+   - Reconnect your phone/tablet to your normal Wi-Fi and open your bookmarked **`https://tt.qu.lt/ip.php?h=...`** link (or **`http://tabletennis.local/tennis/config`**).
+   - Click **Open Zigbee Pairing (180s)** — or short-press the **`BOOT`** button on the ESP32-C6 (LED blinks **purple** fast).
+   - **Player 1 button:** Hold the first Sonoff SNZB-01P button for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 1**.
+   - **Player 2 button:** Hold the second Sonoff SNZB-01P button for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 2**.
+   - *(If they end up reversed, click **Swap Player 1 & Player 2**.)*
+4. **Play!**
+   - Click **← Open Scoreboard** (or open `http://<esp32-ip>/tennis/` or `http://tabletennis.local/tennis/` on your iPad/TV/phone).
+   - **Single click** = `+1` point · **Double click** = `−1` point · **Long hold** = `New game`.
+   - Switch language (**EN | LT**) anytime from the bottom-right menu or **Setup → Language**.
+5. *(Optional)* **Use the hosted scoreboard at `https://tt.qu.lt/` (Remote Payload)**
+   - Want to open the scoreboard from **`https://tt.qu.lt/`** instead of the local ESP32 IP (e.g., from another network or any browser)?
+   - Pick any unique secret word/hash (e.g. `my-secret-table-42`).
+   - In ESP32-C6 `/tennis/config` → **2. Button Click Target (Third-Party URL)**, check **Payload activated**, enter:
+     ```
+     http://tt.qu.lt/payload.php?hash=YOUR_HASH
+     ```
+     and click **Save Target URL**. *(Tip: `http://` (non-HTTPS) is supported for the ESP32-C6 sender and saves ~0.5 seconds per click by skipping the TLS handshake; `https://` also works.)*
+   - Open **`https://tt.qu.lt/`** → **Setup → Game Flow Backlog**, set **Backlog URL** to `https://tt.qu.lt/payload.php?hash=YOUR_HASH`, and choose a **Polling Interval** (e.g. `0.5 s`).
+
+> **Need to change Wi-Fi or re-pair later?** Short-press **`RST`** to reboot, short-press **`BOOT`** to toggle Zigbee pairing (180 s), or hold **`BOOT` for 3 seconds** to clear Wi-Fi and return to `TableTennis-Setup` (your paired buttons stay saved).
+
 
 # ESP32-C6-N16 + Sonoff SNZB-01P (Standalone Local Setup)
 
@@ -11,6 +50,7 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 * **Ready-to-flash binary:** `backend/esp32c6/table-tennis-esp32c6-n16.bin` (includes bootloader, 16 MB partition table, Zigbee + Wi-Fi firmware, and LittleFS with all `/tennis/` files + `scores.mp3`)
 * **Full flashing & rebuild guide:** [backend/esp32c6/README.md](backend/esp32c6/README.md)
 * **Tasmota Berry guide (for Sonoff ZBBridge Pro or wired GPIO buttons):** [backend/tasmota/README.md](backend/tasmota/README.md)
+* **SMLIGHT SLZB-06U (`zHub` Berry webhook script):** [backend/slzb/tennis_webhook.be](backend/slzb/tennis_webhook.be)
 
 ### Quick Start (ESP32-C6-N16)
 1. **Flash** `backend/esp32c6/table-tennis-esp32c6-n16.bin` to offset `0x0` using [esptool-js](https://espressif.github.io/esptool-js/) in Chrome/Edge or:
@@ -18,8 +58,16 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
    esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16.bin
    ```
 2. **First boot:** Connect to open Wi-Fi `TableTennis-Setup` (no password), open `http://192.168.4.1/`, bookmark the shown IP lookup link (`https://tt.qu.lt/ip.php?h=<hash>`), enter your Home Wi-Fi (and optional Phone Hotspot as Wi-Fi 2), and click **Save Wi-Fi & Reboot**.
-3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (60s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button to pair, then assign **Player 1** and **Player 2**.
+3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (180s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button for 5 s to pair, then assign **Player 1** and **Player 2**.
 4. **Play:** Open `http://<esp32-ip>/tennis/` on your iPad/TV/phone (`Single` = +1, `Double` = −1, `Hold` = New Game). Optionally set a **Third-Party URL** in `/tennis/config` to forward clicks via HTTP(S) GET (`?type=1..5`, SSL certs ignored, max 5 s timeout, no local backlog). Hold the ESP32-C6 **BOOT** button for 3 seconds anytime to reset Wi-Fi.
+
+### Onboard Buttons (`BOOT` & `RST`)
+| Button / Action | Behavior |
+| --- | --- |
+| **`BOOT` (GPIO 9) — Short press** | Toggles Zigbee pairing mode on/off: opens pairing for **180 s** (fast blinking purple LED) or closes it early if already open. Active in normal mode (after Wi-Fi is configured). |
+| **`BOOT` (GPIO 9) — Hold 3 seconds** | Clears saved Wi-Fi credentials (`Wi-Fi 1` & `Wi-Fi 2`) and reboots into Setup AP mode (`TableTennis-Setup`, `http://192.168.4.1/`). Paired Zigbee buttons and other settings are preserved. |
+| **`RST` — Short press** | Hardware reboots the ESP32-C6 immediately without erasing any saved settings. |
+| **Hold `BOOT` + press & release `RST`** | Enters ROM bootloader (download) mode for manual USB firmware flashing. |
 
 ### Onboard LED Status Indicators (GPIO 8)
 | Status | LED Behavior |
@@ -40,17 +88,20 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 Requires only **Node.js** and **Docker** (no local ESP-IDF installation needed):
 
 ```bash
-# 0. (Optional) Choose firmware HTML & default scoreboard language in .env.tasmota:
+# 0. (Optional) Choose language and flash size in .env.tasmota:
 #    TT_LANG=en   (or TT_LANG=lt)
+#    TT_FLASH=n16 (16 MB, or TT_FLASH=n8 for 8 MB ESP32-C6-N8)
 
-# 1. Build the /tennis/ web bundle (HTML, JS, fonts, scores.mp3)
+# 1. Build the /tennis/ web bundle (HTML, JS, fonts, scores.mp3, scores_lt.mp3)
+#    (You can also override via CLI: npm run build:tasmota -- --lang=lt --flash=n8)
 npm install
 npm run build:tasmota
 
 # 2. Copy the gzipped web bundle into the ESP32 LittleFS folder
 rm -rf backend/esp32c6/web && cp -r dist-tasmota/gz backend/esp32c6/web
 
-# 3. Compile ESP32-C6-N16 firmware + LittleFS image and merge into one .bin
+# 3. Compile ESP32-C6 firmware + LittleFS image and merge into one .bin
+#    (Use --flash_size 8MB if TT_FLASH=n8; 16MB if TT_FLASH=n16)
 docker run --rm -v "$(pwd)/backend/esp32c6:/project" -w /project espressif/idf:v5.4 bash -c \
   "idf.py set-target esp32c6 && idf.py build && cd build && esptool.py --chip esp32c6 merge_bin -o ../table-tennis-esp32c6-n16.bin --flash_mode dio --flash_size 16MB @flash_args"
 ```
@@ -59,15 +110,85 @@ docker run --rm -v "$(pwd)/backend/esp32c6:/project" -w /project espressif/idf:v
 
 The compiled single-file image is written to `backend/esp32c6/table-tennis-esp32c6-n16.bin`.
 
+# Remote Payload Handling (Web Scoreboard)
+
+The web scoreboard can receive button clicks (point, decrease, new game) from any sender (Home Assistant, ESP32-C6 **Third-Party URL**, Tasmota, scripts, ...) through a small PHP "payload handler". The sender calls the handler with an event type; the scoreboard polls the handler and applies the new events.
+
+```
+Button / Home Assistant / ESP32 --GET payload.php?type=N&hash=H-->  payload handler  <--polls payload.php?hash=H--  Scoreboard (Setup → Backlog URL)
+```
+
+**Event types:** `1` Player 1 +1, `2` Player 2 +1, `3` Player 1 −1, `4` Player 2 −1, `5` New game.
+
+### Option A: Use the hosted handler `https://tt.qu.lt` (no setup)
+
+1. **Pick your own unique hash** (1–64 chars of `A-Z a-z 0-9 _ -`), e.g. generate one with `openssl rand -hex 8`. Use a long random value: anyone who knows the hash can send events to or read your queue. Do not reuse the hash from the examples.
+2. **Scoreboard:** open the scoreboard → **Setup → Game Flow Backlog** and set **Backlog URL** to:
+   ```
+   https://tt.qu.lt/payload.php?hash=YOUR_HASH
+   ```
+   and choose a **Polling Interval** (0.5 / 1 / 1.5 s).
+3. **Sender:** make your buttons call (HTTP GET):
+   ```
+   https://tt.qu.lt/payload.php?type=1&hash=YOUR_HASH   # Player 1 scored
+   https://tt.qu.lt/payload.php?type=2&hash=YOUR_HASH   # Player 2 scored
+   https://tt.qu.lt/payload.php?type=3&hash=YOUR_HASH   # Player 1 decrease
+   https://tt.qu.lt/payload.php?type=4&hash=YOUR_HASH   # Player 2 decrease
+   https://tt.qu.lt/payload.php?type=5&hash=YOUR_HASH   # New game
+   ```
+   - **ESP32-C6:** in `http://<esp32-ip>/tennis/config` set **Third-Party URL** to `http://tt.qu.lt/payload.php?hash=YOUR_HASH` (or `https://...`); the device appends `&type=1..5` itself. Using non-HTTPS (`http://`) skips the TLS handshake on the ESP32-C6 and saves ~0.5 s between button click and payload delivery.
+   - **Home Assistant:**
+     ```yaml
+     shell_command:
+       player_1_scored: 'curl -k "https://tt.qu.lt/payload.php?type=1&hash=YOUR_HASH"'
+       player_2_scored: 'curl -k "https://tt.qu.lt/payload.php?type=2&hash=YOUR_HASH"'
+       player_1_decrease: 'curl -k "https://tt.qu.lt/payload.php?type=3&hash=YOUR_HASH"'
+       player_2_decrease: 'curl -k "https://tt.qu.lt/payload.php?type=4&hash=YOUR_HASH"'
+       restart_game: 'curl -k "https://tt.qu.lt/payload.php?type=5&hash=YOUR_HASH"'
+     ```
+4. **Test:** run `curl "https://tt.qu.lt/payload.php?type=1&hash=YOUR_HASH"` — the scoreboard should add a point to Player 1.
+
+> Events are consumed once: reading `payload.php?hash=...` returns the queued events and clears them, so use one scoreboard per hash. Open it only in the dashboard (or `curl` for testing, which will consume events).
+
+### Option B: Host your own payload handler
+
+1. Copy `backend/php/` to any PHP 8+ web server (HTTPS recommended).
+2. **Storage** (see `backend/php/backends/settings/db_config.php`; don't put secrets in it):
+   - **JSON files (default):** works out of the box, no configuration needed. Make `backend/php/backends/storage/` writable by the web server user.
+   - **MySQL:** create the `tt` database and tables with `mysql -u USER -p < backend/php/backends/doc/schema.sql`, then copy `backend/php/backends/settings/db_config.local.example.php` to `db_config.local.php` (git-ignored) and fill in your credentials (or use `TT_DB_*` environment variables).
+3. **Block web access** to `backend/php/backends/settings/` and `backend/php/backends/storage/` (Apache: `.htaccess` is included in `storage/`; nginx: add `deny all` locations).
+4. Use `https://your-domain/payload.php?hash=YOUR_HASH` as the **Backlog URL** and as the sender URL, exactly as in Option A.
+5. *(Optional)* Point the ESP32-C6 **IP notify URL** to `https://your-domain/ip.php?h={hash}&ip={ip}` so the lookup page works from your own server.
+6. *(Optional, build time)* Set `PUBLIC_BACKLOG_URL` when building the web app to pre-fill the Backlog URL.
+
+Full API and backend details: [backend/php/README.md](backend/php/README.md).
+
+# SMLIGHT SLZB-06U (Standalone `zHub` Mode + Berry Script)
+
+If you use an **SMLIGHT SLZB-06U** running **SLZB-OS**, you can pair two **Sonoff SNZB-01P** buttons directly on the coordinator and forward clicks straight to your payload handler — no Home Assistant or Zigbee2MQTT needed.
+
+* **Script:** [backend/slzb/tennis_webhook.be](backend/slzb/tennis_webhook.be)
+
+### Setup
+1. In the SLZB-OS web UI, switch the coordinator to **Zigbee Hub (`zHub`)** mode.
+2. Pair both **Sonoff SNZB-01P** buttons in **Zigbee Hub** and name them `Player1` and `Player2` (or update `P1_NAME` / `P2_NAME` in the script).
+3. Open **Scripts** in SLZB-OS, paste [backend/slzb/tennis_webhook.be](backend/slzb/tennis_webhook.be), set `TARGET_URL` to your payload handler URL (e.g. `https://tt.qu.lt/payload.php?hash=YOUR_HASH` — if using `?hash=...`, change `?type=` to `&type=` on line 34), save, and enable auto-start.
+4. Button actions are sent via HTTP(S) GET (`single` → `+1`, `double` → `−1`, `long`/`hold` → `New game`).
+
+*(Note: on newer SLZB-OS firmware v3.3.5+, `HTTP.open(url, "get", 256, false)` also accepts the 4th stream-mode boolean parameter; older versions use the 3-argument form `HTTP.open(url, "get", 256)` as in the script.)*
+
 # Table Tennis Scoreboard
 
-This is the source for my [Table Tennis Scoreboard](https://tabletennisscoreboard.com)
-website. It uses [eleventy](https://www.11ty.dev/) as a
-static site generator, [Tailwind](http://tailwindcss.com/) for styling, 
-[AlpineJS](https://alpinejs.dev/) for all the state management and game logic,
-and is hosted on [Netlify](https://www.netlify.com/).
+This is the source for the [Table Tennis Scoreboard](https://tt.qu.lt/) hosted at
+**https://tt.qu.lt/**. It uses [Astro](https://astro.build/) with
+[SolidJS](https://www.solidjs.com/) for the state management and game logic, and
+[Tailwind](https://tailwindcss.com/) for styling. Source code:
+[remdex/table-tennis-scoreboard](https://github.com/remdex/table-tennis-scoreboard).
 
-Go [have a play](https://tabletennisscoreboard.com) or [read
-about the functionality](https://tabletennisscoreboard.com/help).
+Go [have a play](https://tt.qu.lt/) or [read about the functionality](https://tt.qu.lt/help).
 
+## Credits
 
+Maintained by [Remigijus Kiminas](https://github.com/remdex). Based on the original
+[Table Tennis Scoreboard](https://github.com/rickh94/table-tennis-scoreboard) by
+[Rick Henry](https://github.com/rickh94), used under the [MIT License](LICENSE).

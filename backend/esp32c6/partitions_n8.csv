@@ -1,0 +1,10 @@
+# ESP32-C6-N8 (8 MB Flash) Partition Table with Dual OTA + LittleFS
+# Name,     Type, SubType,  Offset,   Size,     Flags
+nvs,        data, nvs,      0x9000,   0x6000,
+phy_init,   data, phy,      0xf000,   0x1000,
+ota_0,      app,  ota_0,    0x10000,  0x280000,
+zb_storage, data, fat,      0x290000, 0x4000,
+zb_fct,     data, fat,      0x294000, 0x1000,
+otadata,    data, ota,      0x296000, 0x2000,
+ota_1,      app,  ota_1,    0x2A0000, 0x280000,
+storage,    data, littlefs, 0x520000, 0x2E0000,

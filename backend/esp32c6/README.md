@@ -89,11 +89,15 @@ Once you have flashed the OTA-enabled merged binary once via USB, you can update
 - **Scoreboard Web UI (`/tennis/`):** Supports **English (`EN`)** and **Lithuanian (`LT`)** via the bottom-right menu (`EN | LT`) or **Setup → Language** (saved in browser `localStorage`).
 - **Firmware Config HTML (`/tennis/config`):** Set `TT_LANG=en` or `TT_LANG=lt` in `.env.tasmota` (in the repository root) before running `npm run build:tasmota`. The build script sets the scoreboard's default language and generates `backend/esp32c6/main/tt_lang_config.h` so only the selected language's HTML strings are compiled into the firmware.
 
+## Flash Size (`N16` vs `N8`) & Language (`.env.tasmota`)
+Set `TT_LANG` (`en` or `lt`) and `TT_FLASH` (`n16` for 16 MB or `n8` for 8 MB) in `.env.tasmota` (or override via CLI flags `--lang=lt --flash=n8`). Both `N16` (`partitions.csv`) and `N8` (`partitions_n8.csv`) include dual OTA (`ota_0` + `ota_1`) and LittleFS (`storage`).
+
 ## Rebuilding Firmware After Web UI or Language Changes
 ```bash
-# Optional: set TT_LANG=lt (or TT_LANG=en) in .env.tasmota, or pass -- --lang=lt
+# Optional: set TT_LANG=lt|en and TT_FLASH=n16|n8 in .env.tasmota, or pass -- --lang=lt --flash=n8
 npm run build:tasmota
 rm -rf backend/esp32c6/web && cp -r dist-tasmota/gz backend/esp32c6/web
+# Use --flash_size 8MB for N8 or --flash_size 16MB for N16
 docker run --rm -v "$(pwd)/backend/esp32c6:/project" -w /project espressif/idf:v5.4 bash -c \
   "idf.py build && cd build && esptool.py --chip esp32c6 merge_bin -o ../table-tennis-esp32c6-n16.bin --flash_mode dio --flash_size 16MB @flash_args"
 ```

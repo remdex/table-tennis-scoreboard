@@ -85,7 +85,7 @@ const translations = {
     carryButtons: "Carry Buttons",
     carryButtonsQuestion: "Players carry buttons with them?",
     carryButtonsInfo:
-      "When checked (default), each button always scores for its assigned player. Uncheck if buttons stay fixed on each side of the table—when sides are swapped, received payload button clicks will automatically score for the player now on that side.",
+      "When checked, each button always scores for its assigned player. When unchecked (default), buttons stay fixed on each side of the table—when sides are swapped, received payload button clicks will automatically score for the player now on that side.",
     autoRestart: "Auto Restart",
     autoRestartQuestion: "Auto Restart Games/Matches?",
     autoRestartInfo:
@@ -104,6 +104,8 @@ const translations = {
     backlogPollInterval: "Polling Interval",
     backlogInfo:
       "Enter a URL that returns game events in JSON format. The system will poll this URL for new events.",
+    backlogHashNotice:
+      "Tip: add your own unique hash to the URL (e.g. https://tt.qu.lt/payload.php?hash=YOUR_HASH) so your events stay separate from other users. Generate a long random value (1–64 chars: A–Z, a–z, 0–9, _ or -), e.g. with `openssl rand -hex 8`, and use the same hash in your buttons/sender. Anyone who knows the hash can send events to your scoreboard, so keep it private.",
     done: "Done",
     cancel: "Cancel",
     recording: "Recording...",
@@ -186,7 +188,7 @@ const translations = {
     carryButtons: "Mygtukų nešiojimas",
     carryButtonsQuestion: "Žaidėjai nešasi mygtukus su savimi?",
     carryButtonsInfo:
-      "Kai pažymėta (numatyta), kiekvienas mygtukas visada skaičiuoja taškus priskirtam žaidėjui. Atžymėkite, jei mygtukai lieka prie stalo pusių – pasikeitus pusėmis, gauti mygtukų paspaudimai automatiškai skaičiuosis tos pusės žaidėjui.",
+      "Kai pažymėta, kiekvienas mygtukas visada skaičiuoja taškus priskirtam žaidėjui. Kai atžymėta (numatyta), mygtukai lieka prie stalo pusių – pasikeitus pusėmis, gauti mygtukų paspaudimai automatiškai skaičiuosis tos pusės žaidėjui.",
     autoRestart: "Automatinis paleidimas",
     autoRestartQuestion: "Automatiškai pradėti naują setą/mačą?",
     autoRestartInfo:
@@ -205,6 +207,8 @@ const translations = {
     backlogPollInterval: "Tikrinimo intervalas",
     backlogInfo:
       "Įveskite URL, grąžinantį žaidimo įvykius JSON formatu. Sistema automatiškai tikrins šį URL dėl naujų įvykių.",
+    backlogHashNotice:
+      "Patarimas: pridėkite savo unikalų hash į URL (pvz., https://tt.qu.lt/payload.php?hash=JUSU_HASH), kad jūsų įvykiai nesimaišytų su kitų vartotojų. Sugeneruokite ilgą atsitiktinę reikšmę (1–64 simboliai: A–Z, a–z, 0–9, _ arba -), pvz., su `openssl rand -hex 8`, ir naudokite tą patį hash savo mygtukuose/siuntėjuje. Kas žino hash, gali siųsti įvykius į jūsų rezultatų lentą, todėl laikykite jį paslaptyje.",
     done: "Išsaugoti",
     cancel: "Atšaukti",
     recording: "Laukiama...",

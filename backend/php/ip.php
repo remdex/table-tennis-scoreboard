@@ -1,44 +1,19 @@
 <?php
 
-$storeFile = __DIR__ . '/ips.json';
-
-function loadIps(string $file): array {
-    if (!file_exists($file) || filesize($file) === 0) {
-        return [];
+$dbConfig = file_exists(__DIR__ . '/backends/settings/db_config.php') ? require __DIR__ . '/backends/settings/db_config.php' : ['enabled' => false];
+try {
+    if (!empty($dbConfig['enabled'])) {
+        require_once __DIR__ . '/backends/pdo/PdoIpBackend.php';
+        $backend = new PdoIpBackend($dbConfig);
+    } else {
+        require_once __DIR__ . '/backends/json/JsonIpBackend.php';
+        $backend = new JsonIpBackend();
     }
-    $fp = fopen($file, 'r');
-    if (!$fp) {
-        return [];
-    }
-    $data = [];
-    if (flock($fp, LOCK_SH)) {
-        $raw = stream_get_contents($fp);
-        flock($fp, LOCK_UN);
-        $decoded = json_decode($raw ?: '', true);
-        if (is_array($decoded)) {
-            $data = $decoded;
-        }
-    }
-    fclose($fp);
-    return $data;
-}
-
-function saveIps(string $file, array $data): bool {
-    $fp = fopen($file, 'c+');
-    if (!$fp) {
-        return false;
-    }
-    $ok = false;
-    if (flock($fp, LOCK_EX)) {
-        ftruncate($fp, 0);
-        rewind($fp);
-        fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-        fflush($fp);
-        flock($fp, LOCK_UN);
-        $ok = true;
-    }
-    fclose($fp);
-    return $ok;
+} catch (Throwable $e) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Storage error.";
+    exit;
 }
 
 $hash = isset($_GET['h']) ? trim((string)$_GET['h']) : '';
@@ -59,22 +34,12 @@ if (isset($_GET['ip'])) {
         exit;
     }
 
-    $data = loadIps($storeFile);
-    $now = time();
-    // Prune entries older than 90 days
-    foreach ($data as $k => $entry) {
-        if (!is_array($entry) || (($now - (int)($entry['ts'] ?? 0)) > 90 * 86400)) {
-            unset($data[$k]);
-        }
+    try {
+        $saved = $backend->save($hash, $ip);
+    } catch (Throwable $e) {
+        $saved = false;
     }
-
-    $data[$hash] = [
-        'ip' => $ip,
-        'ts' => $now,
-        'updated_at' => gmdate('Y-m-d H:i:s') . ' UTC',
-    ];
-
-    if (saveIps($storeFile, $data)) {
+    if ($saved) {
         echo json_encode(['status' => 'ok', 'ip' => $ip]);
     } else {
         http_response_code(500);
@@ -84,8 +49,11 @@ if (isset($_GET['ip'])) {
 }
 
 // Mode 2: Customer lookup (?h=<hash>)
-$data = loadIps($storeFile);
-$entry = $data[$hash] ?? null;
+try {
+    $entry = $backend->find($hash);
+} catch (Throwable $e) {
+    $entry = null;
+}
 
 if (isset($_GET['format']) && $_GET['format'] === 'json') {
     header('Content-Type: application/json; charset=utf-8');

@@ -5,9 +5,14 @@ backend/esp32c6/build/
 backend/esp32c6/managed_components/
 backend/esp32c6/sdkconfig
 backend/esp32c6/sdkconfig.old
+backend/esp32c6/sdkconfig.defaults.esp32c6
+backend/esp32c6/main/tt_lang_config.h
 backend/esp32c6/web/
 backend/esp32c6/*.bin
 backend/php/ips.json
+backend/php/backends/settings/db_config.local.php
+backend/php/backends/storage/*
+!backend/php/backends/storage/.htaccess
 
 # generated types
 .astro/

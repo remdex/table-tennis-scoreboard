@@ -12,82 +12,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-// Function to load existing events from JSON file
-function loadEvents() {
-    if (!file_exists('payload.json') || filesize('payload.json') == 0) {
-        return [];
-    }
-    
-    $handle = fopen('payload.json', 'r');
-    if ($handle && flock($handle, LOCK_SH)) {
-        $content = fread($handle, filesize('payload.json'));
-        flock($handle, LOCK_UN);
-        fclose($handle);
-        
-        $events = json_decode($content, true);
-        return is_array($events) ? $events : [];
-    }
-    
-    if ($handle) {
-        fclose($handle);
-    }
-    
-    return [];
+// ---- Hash handling: each dashboard user passes ?hash=XXXX to get an isolated payload queue ----
+$hash = isset($_GET['hash']) ? (string)$_GET['hash'] : '';
+if ($hash !== '' && !preg_match('/^[A-Za-z0-9_-]{1,64}$/', $hash)) {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Invalid hash']);
+    exit();
 }
 
-// Function to save events to JSON file
-function saveEvents($events) {
-    $json = json_encode($events, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    
-    $handle = fopen('payload.json', 'w');
-    if ($handle && flock($handle, LOCK_EX)) {
-        fwrite($handle, $json);
-        flock($handle, LOCK_UN);
-        fclose($handle);
-        return true;
+// ---- Backend selection ----
+try {
+    $dbConfig = file_exists(__DIR__ . '/backends/settings/db_config.php') ? require __DIR__ . '/backends/settings/db_config.php' : ['enabled' => false];
+    if (!empty($dbConfig['enabled'])) {
+        require_once __DIR__ . '/backends/pdo/PdoBackend.php';
+        $backend = new PdoBackend($dbConfig);
+    } else {
+        require_once __DIR__ . '/backends/json/JsonBackend.php';
+        $backend = new JsonBackend();
     }
-    
-    if ($handle) {
-        fclose($handle);
-    }
-    
-    return false;
-}
 
-// Handle GET requests only
-if (isset($_GET['type'])) {
-    $events = loadEvents();
-    
-    // Create new event entry from GET parameter
-    $newEvent = [
-        'type' => (int)$_GET['type'],
-        'timestamp' => date('Y-m-d H:i:s')
-    ];
-    
-    // If type is 5 (new game request), clear all previous events and keep only this one
-    if ((int)$_GET['type'] === 5) {
-        $events = [$newEvent];
-    } else {
-        $events[] = $newEvent;
-    }
-    
-    if (saveEvents($events)) {
-        echo json_encode(['status' => 'success', 'message' => 'Event added']);
-    } else {
-        http_response_code(500);
-        echo json_encode(['status' => 'error', 'message' => 'Failed to save event']);
-    }
-} else {
-    // Return all events
-    $events = loadEvents();
-    
-    // Clear the payload.json file after reading
-    if (!empty($events)) {
-        $handle = fopen('payload.json', 'w');
-        if ($handle) {
-            fclose($handle); // This creates an empty file
+    if (isset($_GET['type'])) {
+        if ($backend->add($hash, (int)$_GET['type'])) {
+            echo json_encode(['status' => 'success', 'message' => 'Event added']);
+        } else {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Failed to save event']);
         }
+    } else {
+        echo json_encode($backend->fetchAndClear($hash), JSON_PRETTY_PRINT);
     }
-    
-    echo json_encode($events, JSON_PRETTY_PRINT);
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => 'Storage error']);
 }
