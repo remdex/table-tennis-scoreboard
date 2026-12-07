@@ -1,0 +1,154 @@
+name: Build ESP32-C6 Firmware & OTA Binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      flash_targets:
+        description: "Flash targets to build"
+        type: choice
+        required: true
+        default: "all"
+        options:
+          - all
+          - n16
+          - n8
+      release_tag:
+        description: "Optional GitHub Release tag (e.g. v1.0.0) to attach all binaries; leave empty for workflow artifacts only"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ESP32-C6 ${{ matrix.flash }} (EN + LT)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flash: n16
+            flash_size: 16MB
+          - flash: n8
+            flash_size: 8MB
+
+    steps:
+      - name: Skip unselected flash target
+        id: check
+        run: |
+          if [ "${{ inputs.flash_targets }}" != "all" ] && [ "${{ inputs.flash_targets }}" != "${{ matrix.flash }}" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        if: steps.check.outputs.run == 'true'
+        run: npm ci
+
+      - name: Build EN and LT merged + OTA binaries (${{ matrix.flash }})
+        if: steps.check.outputs.run == 'true'
+        env:
+          FLASH: ${{ matrix.flash }}
+          FLASH_SIZE: ${{ matrix.flash_size }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-bins
+
+          FIRST=1
+          for LANG_CODE in en lt; do
+            echo "=== Building ${FLASH} ${LANG_CODE} (${FLASH_SIZE}) ==="
+            npm run build:tasmota -- --flash="${FLASH}" --lang="${LANG_CODE}"
+            rm -rf backend/esp32c6/web
+            cp -r dist-tasmota/gz backend/esp32c6/web
+
+            MERGED_BIN="table-tennis-esp32c6-${FLASH}-${LANG_CODE}.bin"
+            FW_BIN="table-tennis-esp32c6-firmware-${FLASH}-${LANG_CODE}.bin"
+            WEB_BIN="table-tennis-esp32c6-web-${FLASH}-${LANG_CODE}.bin"
+
+            if [ "$FIRST" = "1" ]; then
+              IDF_CMD="idf.py set-target esp32c6 && idf.py build"
+              FIRST=0
+            else
+              IDF_CMD="idf.py build"
+            fi
+
+            docker run --rm \
+              -v "$GITHUB_WORKSPACE/backend/esp32c6:/project" \
+              -w /project \
+              espressif/idf:v5.4 \
+              bash -c "${IDF_CMD} && cd build && esptool.py --chip esp32c6 merge_bin -o ../${MERGED_BIN} --flash_mode dio --flash_size ${FLASH_SIZE} @flash_args"
+
+            cp "backend/esp32c6/${MERGED_BIN}" "release-bins/${MERGED_BIN}"
+            cp "backend/esp32c6/build/table_tennis_c6.bin" "release-bins/${FW_BIN}"
+            cp "backend/esp32c6/build/storage.bin" "release-bins/${WEB_BIN}"
+          done
+
+          ls -lh release-bins/
+
+      - name: Upload ${{ matrix.flash }} binaries artifact
+        if: steps.check.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32c6-${{ matrix.flash }}-bins
+          path: release-bins/*.bin
+          retention-days: 30
+
+  publish:
+    name: Summary & Optional Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: all-bins
+          merge-multiple: true
+
+      - name: Write job summary
+        run: |
+          {
+            echo "## Built ESP32-C6 Binaries (Merged USB + Firmware OTA + Web UI OTA)"
+            echo ""
+            echo "| File | Size |"
+            echo "| --- | --- |"
+            for f in all-bins/*.bin; do
+              [ -e "$f" ] || continue
+              printf "| \`%s\` | %s |\n" "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload combined artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32c6-all-bins
+          path: all-bins/*.bin
+          retention-days: 30
+
+      - name: Create or update GitHub Release (if release_tag provided)
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-bins/*.bin --clobber
+          else
+            gh release create "$TAG" all-bins/*.bin \
+              --title "ESP32-C6 Firmware $TAG" \
+              --notes "ESP32-C6 merged USB flash images (\`0x0\`), Firmware OTA binaries (\`/tennis/ota\`), and Web UI LittleFS OTA images (\`/tennis/ota_web\`) for EN and LT."
+          fi

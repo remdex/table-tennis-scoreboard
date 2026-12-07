@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/postbuild-php.mjs",
     "build:tasmota": "node scripts/build-tasmota.mjs",
     "build:tasmota:nosound": "node scripts/build-tasmota.mjs --no-sound",
     "preview": "astro preview",

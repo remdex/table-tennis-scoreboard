@@ -163,13 +163,32 @@ Mygtukas / Home Assistant / ESP32 --GET payload.php?type=N&hash=H-->  įvykių s
 
 > Įvykiai nuskaitomi vieną kartą: atidarius `payload.php?hash=...` grąžinami sukaupti įvykiai ir eilė išvaloma, todėl vienam `hash` naudokite tik vieną švieslentę.
 
-### B variantas: paleisti savo įvykių serverį
+### B variantas: paleisti savo įvykių serverį (vienas `dist/` aplankas)
 
-1. Nukopijuokite `backend/php/` į bet kurį PHP 8+ web serverį (rekomenduojamas HTTPS).
-2. **Duomenų saugojimas** (žr. `backend/php/backends/settings/db_config.php`; slaptažodžių jame nerašykite):
+1. Paleiskite `npm install && npm run build`. Tai sukompiliuos web programą į `dist/` ir automatiškai sukurs `dist/payload.php` bei `dist/ip.php` įėjimo failus, kurie krauna `../backend/php/` – nereikia nieko kopijuoti rankiniu būdu, o `backend/php/backends/settings/` bei `storage/` saugiai lieka **už web root ribų**.
+2. Nukreipkite PHP 8+ web serverį (`root` Nginx arba `DocumentRoot` Apache) tiesiai į `dist/` (rekomenduojamas HTTPS). Nginx pavyzdys:
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name jusu-domenas.lt;
+       root /kelias/iki/table-tennis-scoreboard/dist;
+       index index.html index.php;
+
+       location / {
+           try_files $uri $uri/ =404;
+       }
+
+       location ~ \.php$ {
+           try_files $uri =404;
+           fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+           fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+           include fastcgi_params;
+       }
+   }
+   ```
+3. **Duomenų saugojimas** (žr. `backend/php/backends/settings/db_config.php`; slaptažodžių jame nerašykite):
    - **JSON failai (numatytasis):** veikia iš karto be konfigūracijos. Suteikite web serveriui rašymo teises į `backend/php/backends/storage/`.
    - **MySQL:** sukurkite `tt` duomenų bazę ir lenteles su `mysql -u USER -p < backend/php/backends/doc/schema.sql`, nukopijuokite `backend/php/backends/settings/db_config.local.example.php` į `db_config.local.php` (ignoruojamas git) ir įrašykite prisijungimo duomenis (arba naudokite `TT_DB_*` aplinkos kintamuosius).
-3. **Užblokuokite web prieigą** prie `backend/php/backends/settings/` ir `backend/php/backends/storage/` (Apache: `.htaccess` jau yra `storage/` aplanke; nginx: pridėkite `deny all` taisykles).
 4. Naudokite `https://jusu-domenas/payload.php?hash=JUSU_HASH` kaip **Eilės URL** ir kaip siuntėjo URL, lygiai taip pat kaip A variante.
 5. *(Nebūtina)* Nustatykite ESP32-C6 **IP pranešimo URL** į `https://jusu-domenas/ip.php?h={hash}&ip={ip}`, kad IP paieškos puslapis veiktų jūsų serveryje.
 6. *(Nebūtina, kompiliuojant)* Kompiliuojant web programą nustatykite `PUBLIC_BACKLOG_URL`, kad eilės URL būtų užpildytas automatiškai.

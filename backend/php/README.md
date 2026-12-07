@@ -98,7 +98,35 @@ Tables: `payload_events` (`hash`, `type`, `created_at`) and `device_ips` (`hash`
 
 Existing JSON data is not migrated automatically.
 
-> **Security:** `backends/settings/` (DB password) and `backends/storage/` must not be web-accessible. `backends/storage/.htaccess` denies access on Apache; add an equivalent deny rule for other web servers (e.g. nginx) and for `settings/`.
+## Web Server Setup (Recommended: Serve `dist/` Directly)
+
+Running `npm run build` in the repository root builds the web scoreboard into `dist/` and automatically generates thin PHP entrypoints `dist/payload.php` and `dist/ip.php` (via `scripts/postbuild-php.mjs`) that `require __DIR__ . '/../backend/php/...'`.
+
+Simply point Nginx `root` or Apache `DocumentRoot` to `dist/`:
+- No manual copying between `dist/` and `backend/php/`.
+- `backend/php/backends/settings/` (DB password) and `backend/php/backends/storage/` (live JSON data) stay safely **outside** the web root and are never wiped on rebuild.
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name your-domain.com;
+    root /path/to/table-tennis-scoreboard/dist;
+    index index.html index.php;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+}
+```
+
+> **Security:** If you deploy `backend/php/` standalone inside a web root instead of using `dist/`, make sure `backends/settings/` and `backends/storage/` are not web-accessible (`backends/storage/.htaccess` denies access on Apache; add `deny all` rules for Nginx).
 
 ## Files
 

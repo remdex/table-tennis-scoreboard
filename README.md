@@ -163,13 +163,32 @@ Button / Home Assistant / ESP32 --GET payload.php?type=N&hash=H-->  payload hand
 
 > Events are consumed once: reading `payload.php?hash=...` returns the queued events and clears them, so use one scoreboard per hash. Open it only in the dashboard (or `curl` for testing, which will consume events).
 
-### Option B: Host your own payload handler
+### Option B: Host your own payload handler (Single Web Root via `dist/`)
 
-1. Copy `backend/php/` to any PHP 8+ web server (HTTPS recommended).
-2. **Storage** (see `backend/php/backends/settings/db_config.php`; don't put secrets in it):
+1. Run `npm install && npm run build`. This builds the web app into `dist/` and automatically generates `dist/payload.php` and `dist/ip.php` entrypoints that load `../backend/php/` — no manual file copying needed, and `backend/php/backends/settings/` & `storage/` stay safely **outside** the web root.
+2. Point your PHP 8+ web server (`root` in Nginx or `DocumentRoot` in Apache) directly to `dist/` (HTTPS recommended). Example Nginx block:
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name your-domain.com;
+       root /path/to/table-tennis-scoreboard/dist;
+       index index.html index.php;
+
+       location / {
+           try_files $uri $uri/ =404;
+       }
+
+       location ~ \.php$ {
+           try_files $uri =404;
+           fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+           fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+           include fastcgi_params;
+       }
+   }
+   ```
+3. **Storage** (see `backend/php/backends/settings/db_config.php`; don't put secrets in it):
    - **JSON files (default):** works out of the box, no configuration needed. Make `backend/php/backends/storage/` writable by the web server user.
    - **MySQL:** create the `tt` database and tables with `mysql -u USER -p < backend/php/backends/doc/schema.sql`, then copy `backend/php/backends/settings/db_config.local.example.php` to `db_config.local.php` (git-ignored) and fill in your credentials (or use `TT_DB_*` environment variables).
-3. **Block web access** to `backend/php/backends/settings/` and `backend/php/backends/storage/` (Apache: `.htaccess` is included in `storage/`; nginx: add `deny all` locations).
 4. Use `https://your-domain/payload.php?hash=YOUR_HASH` as the **Backlog URL** and as the sender URL, exactly as in Option A.
 5. *(Optional)* Point the ESP32-C6 **IP notify URL** to `https://your-domain/ip.php?h={hash}&ip={ip}` so the lookup page works from your own server.
 6. *(Optional, build time)* Set `PUBLIC_BACKLOG_URL` when building the web app to pre-fill the Backlog URL.
