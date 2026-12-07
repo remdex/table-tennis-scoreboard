@@ -24,7 +24,7 @@ Have a brand-new **ESP32-C6-N16** (16 MB) or **ESP32-C6-N8** (8 MB)? Flash it st
 Already have an ESP32-C6-N16/N8 flashed with this firmware and two **Sonoff SNZB-01P** Zigbee buttons? Follow these 4 steps — no coding or flashing needed:
 
 1. **Plug in USB power**
-   - Connect the ESP32-C6 to any USB charger, power bank, or TV USB port.
+   - Connect the ESP32-C6 to any USB charger, power bank, phone, or TV USB port. *(Note: the ESP32-C6 board has two USB ports — when connecting to a mobile phone, use the **`CH343`** port.)*
    - The LED lights up **solid yellow** (booting) and then **slowly blinks blue** (ready for Wi-Fi setup).
 2. **Connect to Wi-Fi**
    - On your phone or laptop, join the open Wi-Fi network **`TableTennis-Setup`** (no password).

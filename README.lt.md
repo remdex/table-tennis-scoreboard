@@ -24,7 +24,7 @@ Turite naują **ESP32-C6-N16** (16 MB) arba **ESP32-C6-N8** (8 MB) plokštę? Į
 Jau turite **ESP32-C6-N16/N8** su įrašyta programine įranga ir du **Sonoff SNZB-01P** Zigbee mygtukus? Atlikite šiuos 4 žingsnius – nereikia jokio programavimo ar įrašymo:
 
 1. **Prijunkite USB maitinimą**
-   - Prijunkite ESP32-C6 prie bet kokio USB įkroviklio, išorinės baterijos (power bank) ar televizoriaus USB lizdo.
+   - Prijunkite ESP32-C6 prie bet kokio USB įkroviklio, išorinės baterijos (power bank), telefono ar televizoriaus USB lizdo. *(Pastaba: ESP32-C6 plokštė turi du USB lizdus – jungiant prie mobiliojo telefono, naudokite **`CH343`** lizdą.)*
    - LED lemputė užsidegs **nuolat geltonai** (įsijungia), o tada pradės **lėtai mirksėti mėlynai** (paruošta Wi-Fi nustatymui).
 2. **Prijunkite prie Wi-Fi**
    - Telefone ar kompiuteryje prisijunkite prie atviro Wi-Fi tinklo **`TableTennis-Setup`** (be slaptažodžio).
