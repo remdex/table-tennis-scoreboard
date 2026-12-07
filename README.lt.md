@@ -35,8 +35,8 @@ Jau turite **ESP32-C6-N16/N8** su įrašyta programine įranga ir du **Sonoff SN
 3. **Suporuokite 2 Zigbee mygtukus**
    - Grįžkite telefonu ar planšete į savo įprastą Wi-Fi tinklą ir atidarykite išsisaugotą **`https://tt.qu.lt/ip.php?h=...`** nuorodą (arba **`http://tabletennis.local/tennis/config`**).
    - Paspauskite **Atidaryti Zigbee poravimą (180s)** arba trumpai paspauskite **`BOOT`** mygtuką ant ESP32-C6 plokštės (LED pradės **greitai mirksėti violetine spalva**).
-   - **1 žaidėjo mygtukas:** Palaikykite pirmąjį Sonoff SNZB-01P mygtuką **5 sekundes**, kol jo lemputė pradės mirksėti. Atnaujinkite nustatymų puslapį ir paspauskite **Naudoti 1 žaidėjui**.
-   - **2 žaidėjo mygtukas:** Palaikykite antrąjį Sonoff SNZB-01P mygtuką **5 sekundes**, kol jo lemputė pradės mirksėti. Atnaujinkite nustatymų puslapį ir paspauskite **Naudoti 2 žaidėjui**.
+   - **1 žaidėjo mygtukas:** Įjunkite pirmojo Sonoff SNZB-01P poravimo režimą laikydami **mažą mygtuką šone** **5 sekundes**, kol jo lemputė pradės mirksėti. Atnaujinkite nustatymų puslapį ir paspauskite **Naudoti 1 žaidėjui**.
+   - **2 žaidėjo mygtukas:** Įjunkite antrojo Sonoff SNZB-01P poravimo režimą laikydami **mažą mygtuką šone** **5 sekundes**, kol jo lemputė pradės mirksėti. Atnaujinkite nustatymų puslapį ir paspauskite **Naudoti 2 žaidėjui**.
    - *(Jei žaidėjai susimaišė, paspauskite **Sukeisti 1 ir 2 žaidėjus**.)*
 4. **Žaiskite!**
    - Paspauskite **← Atidaryti švieslentę** (arba atidarykite `http://<esp32-ip>/tennis/` ar `http://tabletennis.local/tennis/` planšetėje, televizoriuje ar telefone).
@@ -53,6 +53,8 @@ Jau turite **ESP32-C6-N16/N8** su įrašyta programine įranga ir du **Sonoff SN
    - Atidarykite **`https://tt.qu.lt/`** → **Nustatymai → Žaidimo eigos eilė**, nustatykite **Eilės URL (Backlog URL)** į `https://tt.qu.lt/payload.php?hash=JUSU_HASH` ir pasirinkite **Tikrinimo intervalą** (pvz., `0,5 s`).
 
 > **Reikia pakeisti Wi-Fi ar perkrauti vėliau?** Trumpai paspauskite **`RST`** perkrovimui, trumpai paspauskite **`BOOT`** Zigbee poravimo įjungimui / išjungimui (180 s), arba palaikykite **`BOOT` 3 sekundes**, kad išvalytumėte Wi-Fi ir grįžtumėte į `TableTennis-Setup` (suporuoti mygtukai išliks išsaugoti).
+>
+> **Zigbee mygtukas nustojo veikti po perkrovimo?** Greitas sprendimas: trumpai paspauskite **`BOOT`** mygtuką ant ESP32-C6 (LED pradės mirksėti **violetine spalva**), tada **5 sekundes** palaikykite **mažą mygtuką Sonoff mygtuko šone** – jis automatiškai persiporuos, nereikės atidaryti ar keisti jokių nustatymų.
 
 
 # ESP32-C6-N16 + Sonoff SNZB-01P (Savarankiškas vietinis veikimas)
@@ -71,7 +73,7 @@ Naudokite švieslentę 100 % lokaliai **ESP32-C6-N16** (16 MB atmintis) įrengin
    esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16-lt.bin
    ```
 2. **Pirmas paleidimas:** Prisijunkite prie atviro Wi-Fi `TableTennis-Setup` (be slaptažodžio), atidarykite `http://192.168.4.1/`, išsisaugokite rodomą IP paieškos nuorodą (`https://tt.qu.lt/ip.php?h=<hash>`), įveskite namų Wi-Fi (ir, jei norite, telefono *hotspot* kaip Wi-Fi 2) ir paspauskite **Išsaugoti Wi-Fi ir perkrauti**.
-3. **Raskite ir suporuokite SNZB-01P mygtukus:** Atidarykite išsisaugotą `https://tt.qu.lt/ip.php?h=<hash>` nuorodą (arba **`http://tabletennis.local/tennis/config`** per mDNS), paspauskite **Atidaryti Zigbee poravimą (180s)** (arba trumpai paspauskite ESP32-C6 **BOOT** mygtuką), palaikykite kiekvieną SNZB-01P mygtuką 5 s poravimui ir priskirkite **1 žaidėjui** bei **2 žaidėjui**.
+3. **Raskite ir suporuokite SNZB-01P mygtukus:** Atidarykite išsisaugotą `https://tt.qu.lt/ip.php?h=<hash>` nuorodą (arba **`http://tabletennis.local/tennis/config`** per mDNS), paspauskite **Atidaryti Zigbee poravimą (180s)** (arba trumpai paspauskite ESP32-C6 **BOOT** mygtuką), įjunkite kiekvieno SNZB-01P poravimą laikydami **mažą mygtuką šone** 5 s, kol pradės mirksėti LED, ir priskirkite **1 žaidėjui** bei **2 žaidėjui**.
 4. **Žaiskite:** Atidarykite `http://<esp32-ip>/tennis/` planšetėje, televizoriuje ar telefone (`Vienas` = +1, `Dvigubas` = −1, `Laikymas` = Naujas žaidimas). Jei norite, `/tennis/config` puslapyje galite nurodyti **Išorinį URL**, kad paspaudimai būtų persiunčiami per HTTP(S) GET (`?type=1..5`, SSL sertifikatai ignoruojami, maks. 5 s limitas, be vietinės eilės). Norėdami bet kada atkurti Wi-Fi nustatymus, palaikykite ESP32-C6 **BOOT** mygtuką 3 sekundes.
 
 ### Plokštės mygtukai (`BOOT` ir `RST`)

@@ -35,8 +35,8 @@ Already have an ESP32-C6-N16/N8 flashed with this firmware and two **Sonoff SNZB
 3. **Pair your 2 Zigbee buttons**
    - Reconnect your phone/tablet to your normal Wi-Fi and open your bookmarked **`https://tt.qu.lt/ip.php?h=...`** link (or **`http://tabletennis.local/tennis/config`**).
    - Click **Open Zigbee Pairing (180s)** — or short-press the **`BOOT`** button on the ESP32-C6 (LED blinks **purple** fast).
-   - **Player 1 button:** Hold the first Sonoff SNZB-01P button for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 1**.
-   - **Player 2 button:** Hold the second Sonoff SNZB-01P button for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 2**.
+   - **Player 1 button:** Put the first Sonoff SNZB-01P into pairing mode by holding the **small button on its side** for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 1**.
+   - **Player 2 button:** Put the second Sonoff SNZB-01P into pairing mode by holding the **small button on its side** for **5 seconds** until its LED blinks. Refresh the config page and click **Use as Player 2**.
    - *(If they end up reversed, click **Swap Player 1 & Player 2**.)*
 4. **Play!**
    - Click **← Open Scoreboard** (or open `http://<esp32-ip>/tennis/` or `http://tabletennis.local/tennis/` on your iPad/TV/phone).
@@ -53,6 +53,8 @@ Already have an ESP32-C6-N16/N8 flashed with this firmware and two **Sonoff SNZB
    - Open **`https://tt.qu.lt/`** → **Setup → Game Flow Backlog**, set **Backlog URL** to `https://tt.qu.lt/payload.php?hash=YOUR_HASH`, and choose a **Polling Interval** (e.g. `0.5 s`).
 
 > **Need to change Wi-Fi or re-pair later?** Short-press **`RST`** to reboot, short-press **`BOOT`** to toggle Zigbee pairing (180 s), or hold **`BOOT` for 3 seconds** to clear Wi-Fi and return to `TableTennis-Setup` (your paired buttons stay saved).
+>
+> **Zigbee button stopped responding after a restart?** Quick fix: short-press **`BOOT`** on the ESP32-C6 (the LED starts flashing **purple**), then hold the **small button on the side** of the Sonoff button for **5 seconds** — it will automatically re-pair with no need to open or adjust any settings.
 
 
 # ESP32-C6-N16 + Sonoff SNZB-01P (Standalone Local Setup)
@@ -71,7 +73,7 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
    esptool.py --chip esp32c6 -b 460800 write_flash --flash_mode dio --flash_size 16MB 0x0 backend/esp32c6/table-tennis-esp32c6-n16-en.bin
    ```
 2. **First boot:** Connect to open Wi-Fi `TableTennis-Setup` (no password), open `http://192.168.4.1/`, bookmark the shown IP lookup link (`https://tt.qu.lt/ip.php?h=<hash>`), enter your Home Wi-Fi (and optional Phone Hotspot as Wi-Fi 2), and click **Save Wi-Fi & Reboot**.
-3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (180s)** (or short-press the ESP32-C6 **BOOT** button), hold each SNZB-01P button for 5 s to pair, then assign **Player 1** and **Player 2**.
+3. **Find & Pair SNZB-01P buttons:** Open your bookmarked `https://tt.qu.lt/ip.php?h=<hash>` link (or **`http://tabletennis.local/tennis/config`** via mDNS), click **Open Zigbee Pairing (180s)** (or short-press the ESP32-C6 **BOOT** button), trigger pairing on each SNZB-01P by holding the **small button on the side** for 5 s until its LED blinks, then assign **Player 1** and **Player 2**.
 4. **Play:** Open `http://<esp32-ip>/tennis/` on your iPad/TV/phone (`Single` = +1, `Double` = −1, `Hold` = New Game). Optionally set a **Third-Party URL** in `/tennis/config` to forward clicks via HTTP(S) GET (`?type=1..5`, SSL certs ignored, max 5 s timeout, no local backlog). Hold the ESP32-C6 **BOOT** button for 3 seconds anytime to reset Wi-Fi.
 
 ### Onboard Buttons (`BOOT` & `RST`)
