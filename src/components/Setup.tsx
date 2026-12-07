@@ -1,6 +1,6 @@
 import { createSignal, type Setter } from "solid-js";
 import { GameMode, type GameConfig, type MatchState } from "./common";
-import ThankYou from "./ThankYou";
+import { normalizeLanguage, t, type Language } from "./i18n";
 
 interface SetupProps {
   config: GameConfig;
@@ -35,6 +35,9 @@ export default function Setup(props: SetupProps) {
   );
   const [scoreCorrectionKey, setScoreCorrectionKey] = createSignal(
     props.config.scoreCorrectionKey,
+  );
+  const [selectedLang, setSelectedLang] = createSignal<Language>(
+    props.config.language,
   );
 
   const recordPlayer1Key = (ev: KeyboardEvent) => {
@@ -129,14 +132,26 @@ export default function Setup(props: SetupProps) {
       data.get("player2Name") ?? props.matchState.player2.name;
 
     const switchSides = data.get("switchSides") === "on" || false;
+    const carryButtons = data.get("carryButtons") === "on" || false;
     const autoRestart = data.get("autoRestart") === "on" || false;
+    const showScoreButtons = data.get("showScoreButtons") === "on" || false;
     const backlogUrl = data.get("backlogUrl") as string || undefined;
+    const parsedPollInterval = parseInt(data.get("backlogPollIntervalMs") as string, 10);
+    const backlogPollIntervalMs =
+      parsedPollInterval === 500 || parsedPollInterval === 1000 || parsedPollInterval === 1500
+        ? parsedPollInterval
+        : 500;
+    const language = normalizeLanguage((data.get("language") as string) || selectedLang());
     const nextConfig = {
       matchLength,
       winningScore,
       switchSides,
+      carryButtons,
       autoRestart,
+      showScoreButtons,
       backlogUrl,
+      backlogPollIntervalMs,
+      language,
       scoreCorrectionKey: scoreCorrectionKey(),
       player1Key: player1Key(),
       player2Key: player2Key(),
@@ -174,15 +189,36 @@ export default function Setup(props: SetupProps) {
       ref={formRef}
     >
       <header class="flex justify-center w-full text-center">
-        <h1 class="text-4xl font-normal font-sports">Setup Your Match</h1>
+        <h1 class="text-4xl font-normal font-sports">
+          {t(selectedLang(), "setupYourMatch")}
+        </h1>
       </header>
-      <div class="grid grid-cols-1 mt-8 md:grid-cols-2 gap-4">
+      <div class="mt-6 flex flex-col max-w-xs">
+        <label
+          for="language"
+          class="font-normal tracking-wider text-black font-sports"
+        >
+          {t(selectedLang(), "languageLabel")}
+        </label>
+        <select
+          id="language"
+          name="language"
+          data-testid="language-select"
+          value={selectedLang()}
+          onChange={(e) => setSelectedLang(normalizeLanguage(e.currentTarget.value))}
+          class="py-2 px-4 w-full font-mono uppercase bg-white border-2 border-black focus:outline-none"
+        >
+          <option value="en">English (EN)</option>
+          <option value="lt">Lietuvių (LT)</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-1 mt-6 md:grid-cols-2 gap-4">
         <div class="flex flex-col">
           <label
             for="player1Name"
             class="font-normal tracking-wider text-black font-sports"
           >
-            Player 1 Name
+            {t(selectedLang(), "player1Name")}
           </label>
           <div class="border-2 border-transparent focus-within:border-black">
             <input
@@ -200,7 +236,7 @@ export default function Setup(props: SetupProps) {
             for="player2Name"
             class="font-normal tracking-wider text-black font-sports"
           >
-            Player 2 Name
+            {t(selectedLang(), "player2Name")}
           </label>
           <div class="border-2 border-transparent focus-within:border-black">
             <input
@@ -216,39 +252,40 @@ export default function Setup(props: SetupProps) {
       </div>
       <section class="mt-4">
         <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
-          Scoring Keys
+          {t(selectedLang(), "scoringKeys")}
         </h4>
         <div class="flex flex-col my-4 gap-y-2 gap-x-4 sm:flex-row sm:space-y-0 sm:space-x-6">
           <RecordKeyInput
-            label="Player 1 Scored"
+            label={t(selectedLang(), "player1Scored")}
             listening={listeningFor() === Listening.Player1Key}
             onRecordKey={listenForPlayer1Key}
             keyName={player1Key()}
             testid="player1-keybind-button"
+            lang={selectedLang()}
           />
           <RecordKeyInput
-            label="Player 2 Scored"
+            label={t(selectedLang(), "player2Scored")}
             listening={listeningFor() === Listening.Player2Key}
             onRecordKey={listenForPlayer2Key}
             keyName={player2Key()}
             testid="player2-keybind-button"
+            lang={selectedLang()}
           />
           <RecordKeyInput
-            label="Correction Mode"
+            label={t(selectedLang(), "correctionMode")}
             listening={listeningFor() === Listening.ScoreCorrectionKey}
             onRecordKey={listenForScoreCorrectionKey}
             keyName={scoreCorrectionKey()}
             testid="correction-keybind-button"
+            lang={selectedLang()}
           />
         </div>
         <details>
           <summary class="font-bold font-mono cursor-pointer">
-            More info
+            {t(selectedLang(), "moreInfo")}
           </summary>
           <p class="font-mono">
-            You can use this app with some sort of remote control (bluetooth
-            presentation remote works well). Click record below each input to
-            set up different keys.
+            {t(selectedLang(), "scoringKeysInfo")}
           </p>
         </details>
       </section>
@@ -258,7 +295,7 @@ export default function Setup(props: SetupProps) {
             for="winningScore"
             class="text-2xl font-normal tracking-wider font-sports"
           >
-            Winning Score
+            {t(selectedLang(), "winningScore")}
           </label>
           <NumberInputWithButtons
             id="winningScore"
@@ -268,17 +305,16 @@ export default function Setup(props: SetupProps) {
             step={1}
             increaseText="+"
             decreaseText="-"
-            suffixText="points"
+            suffixText={t(selectedLang(), "points")}
             testid="winning-score-input"
           />
 
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              Minimum winning score for the game (can go higher depending on
-              deuce rule). Default is 11.
+              {t(selectedLang(), "winningScoreInfo")}
             </p>
           </details>
         </div>
@@ -287,7 +323,7 @@ export default function Setup(props: SetupProps) {
             for="matchLength"
             class="text-2xl font-normal tracking-wider font-sports"
           >
-            Match Length
+            {t(selectedLang(), "matchLength")}
           </label>
           <NumberInputWithButtons
             id="matchLength"
@@ -297,30 +333,29 @@ export default function Setup(props: SetupProps) {
             step={2}
             increaseText="+"
             decreaseText="-"
-            suffixText="games per match"
+            suffixText={t(selectedLang(), "gamesPerMatch")}
             testid="match-length-input"
           />
 
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              Number of games in a match, which is usually five or seven. This
-              number must be odd so there are no ties.
+              {t(selectedLang(), "matchLengthInfo")}
             </p>
           </details>
         </div>
         <div class="flex flex-col">
           <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
-            Switch Sides
+            {t(selectedLang(), "switchSides")}
           </h3>
           <div class="flex items-center mt-4">
             <label
               for="switchSides"
               class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
             >
-              <span>Switch Sides?</span>
+              <span>{t(selectedLang(), "switchSidesQuestion")}</span>
               <input
                 type="checkbox"
                 id="switchSides"
@@ -333,24 +368,52 @@ export default function Setup(props: SetupProps) {
           </div>
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              It is traditional to switch sides between games in a match. The
-              scoreboard can swap sides to match if you want.
+              {t(selectedLang(), "switchSidesInfo")}
             </p>
           </details>
         </div>
         <div class="flex flex-col">
           <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
-            Auto Restart
+            {t(selectedLang(), "carryButtons")}
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="carryButtons"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>{t(selectedLang(), "carryButtonsQuestion")}</span>
+              <input
+                type="checkbox"
+                id="carryButtons"
+                name="carryButtons"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="carry-buttons-input"
+                checked={props.config.carryButtons}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "carryButtonsInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "autoRestart")}
           </h3>
           <div class="flex items-center mt-4">
             <label
               for="autoRestart"
               class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
             >
-              <span>Auto Restart Games/Matches?</span>
+              <span>{t(selectedLang(), "autoRestartQuestion")}</span>
               <input
                 type="checkbox"
                 id="autoRestart"
@@ -363,59 +426,87 @@ export default function Setup(props: SetupProps) {
           </div>
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              When enabled, games and matches will automatically restart after 5 seconds.
-              Disable this if you want to manually control when to start the next game or match.
+              {t(selectedLang(), "autoRestartInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "scoreButtons")}
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="showScoreButtons"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>{t(selectedLang(), "showScoreButtonsQuestion")}</span>
+              <input
+                type="checkbox"
+                id="showScoreButtons"
+                name="showScoreButtons"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="show-score-buttons-input"
+                checked={props.config.showScoreButtons}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "showScoreButtonsInfo")}
             </p>
           </details>
         </div>
         <div class="flex-col" data-testid="advanced-config">
           <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
-            Instant Correction Keys
+            {t(selectedLang(), "instantCorrectionKeys")}
           </h4>
           <div class="flex flex-col my-4 gap-y-2 gap-x-4 sm:flex-row sm:space-y-0 sm:space-x-6">
             <RecordKeyInput
-              label="Player 1 Correction"
+              label={t(selectedLang(), "player1Correction")}
               listening={listeningFor() === Listening.Player1CorrectionKey}
               onRecordKey={listenForPlayer1CorrectionKey}
               keyName={player1CorrectionKey()}
               testid="player1-correction-keybind-button"
+              lang={selectedLang()}
             />
             <RecordKeyInput
-              label="Player 2 Correction"
+              label={t(selectedLang(), "player2Correction")}
               listening={listeningFor() === Listening.Player2CorrectionKey}
               onRecordKey={listenForPlayer2CorrectionKey}
               keyName={player2CorrectionKey()}
               testid="player2-correction-keybind-button"
+              lang={selectedLang()}
             />
           </div>
           <details>
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              If you have more keys available, you might want to bind keys to
-              make corrections instantly with a single keybind instead of having
-              to go to correction mode.
+              {t(selectedLang(), "instantCorrectionInfo")}
             </p>
           </details>
         </div>
         <div class="flex flex-col" data-testid="backlog-config">
           <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
-            Game Flow Backlog
+            {t(selectedLang(), "gameFlowBacklog")}
           </h4>
           <div class="flex flex-col gap-2">
             <label
               for="backlogUrl"
               class="font-normal tracking-wider text-black font-sports"
             >
-              Backlog URL
+              {t(selectedLang(), "backlogUrl")}
             </label>
             <div class="border-2 border-transparent focus-within:border-black">
               <input
-                type="url"
+                type="text"
                 name="backlogUrl"
                 value={props.config.backlogUrl || ""}
                 data-testid="backlog-url-input"
@@ -424,13 +515,33 @@ export default function Setup(props: SetupProps) {
                 class="py-2 px-4 w-full font-mono bg-white border-2 border-black focus:outline-none"
               />
             </div>
+            <p class="font-mono text-sm" data-testid="backlog-hash-notice">
+              {t(selectedLang(), "backlogHashNotice")}
+            </p>
+            <label
+              for="backlogPollIntervalMs"
+              class="mt-2 font-normal tracking-wider text-black font-sports"
+            >
+              {t(selectedLang(), "backlogPollInterval")}
+            </label>
+            <select
+              id="backlogPollIntervalMs"
+              name="backlogPollIntervalMs"
+              data-testid="backlog-poll-interval-select"
+              value={String(props.config.backlogPollIntervalMs ?? 500)}
+              class="py-2 px-4 w-full max-w-xs font-mono bg-white border-2 border-black focus:outline-none"
+            >
+              <option value="500">0.5 s</option>
+              <option value="1000">1 s</option>
+              <option value="1500">1.5 s</option>
+            </select>
           </div>
           <details class="mt-2">
             <summary class="font-bold font-mono cursor-pointer">
-              More info
+              {t(selectedLang(), "moreInfo")}
             </summary>
             <p class="font-mono">
-              Enter a URL that returns game events in JSON format. The system will poll this URL every second for new events.
+              {t(selectedLang(), "backlogInfo")}
             </p>
           </details>
         </div>
@@ -438,22 +549,21 @@ export default function Setup(props: SetupProps) {
       <section class="flex justify-start flex-row-reverse mx-auto gap-x-4 mb-8">
         <button
           class="py-2 px-8 font-mono text-2xl font-bold text-black uppercase bg-green-600 border-t-0 border-l-0 border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable"
-          title="Exit setup menu"
+          title={t(selectedLang(), "done")}
           data-testid="setup-done-button"
           type="submit"
         >
-          Done
+          {t(selectedLang(), "done")}
         </button>
         <button
           class="py-2 px-8 font-mono text-2xl font-bold text-black uppercase bg-red-600 border-t-0 border-l-0 border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable"
-          title="Reset to Defaults"
+          title={t(selectedLang(), "cancel")}
           type="button"
           onClick={() => props.setMode(GameMode.Game)}
         >
-          Cancel
+          {t(selectedLang(), "cancel")}
         </button>
       </section>
-      <ThankYou />
     </form>
   );
 }
@@ -464,6 +574,7 @@ interface RecordKeyInputProps {
   label: string;
   onRecordKey: Function;
   testid: string;
+  lang: Language;
 }
 
 function RecordKeyInput(props: RecordKeyInputProps) {
@@ -473,7 +584,7 @@ function RecordKeyInput(props: RecordKeyInputProps) {
         {props.label}
       </h6>
       <div class="w-32 text-center bg-gray-200 py-1 font-bold border-2 border-black">
-        {props.listening ? "Recording..." : props.keyName}
+        {props.listening ? t(props.lang, "recording") : props.keyName}
       </div>
       <button
         class="py-2 px-4 font-mono font-bold text-black uppercase bg-white border-t-0 border-l-0 border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable"
@@ -481,7 +592,7 @@ function RecordKeyInput(props: RecordKeyInputProps) {
         type="button"
         onClick={() => props.onRecordKey()}
       >
-        Record Key
+        {t(props.lang, "recordKey")}
       </button>
     </div>
   );

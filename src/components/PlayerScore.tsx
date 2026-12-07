@@ -1,9 +1,13 @@
 import { GameMode } from "./common";
 import { createSignal, createEffect } from "solid-js";
+import { t, type Language } from "./i18n";
 
 interface PlayerScoreProps {
   mode: GameMode;
+  lang: Language;
   showBorder: boolean;
+  showGames: boolean;
+  showScoreButtons: boolean;
   name: string;
   reverse: boolean;
   score: number;
@@ -16,6 +20,8 @@ interface PlayerScoreProps {
   matchHasNotStarted: boolean;
   onChooseInitialServer?: Function;
   isChosenAsInitialServer: boolean;
+  onSwapSides?: Function;
+  buttonLabel: string;
 }
 
 export default function PlayerScore(props: PlayerScoreProps) {
@@ -73,10 +79,18 @@ export default function PlayerScore(props: PlayerScoreProps) {
     setTimeout(() => setButtonPressed(false), 200);
   };
 
+  const handleScoreNumberClick = () => {
+    if (props.mode === GameMode.Game) {
+      handleScoreClick();
+    } else if (props.mode === GameMode.Correction) {
+      handleCorrectionClick();
+    }
+  };
+
   return (
     <div
       classList={{
-        "ltr flex flex-col font-sports tracking-wider mt-20": true,
+        "ltr flex flex-col font-sports tracking-wider mt-20 pb-8": true,
         "border-r-2 border-black": props.showBorder,
       }}
     >
@@ -90,18 +104,33 @@ export default function PlayerScore(props: PlayerScoreProps) {
         </span>
       </div>
       <div classList={{ "flex mx-4": true, "flex-row-reverse": props.reverse }}>
-        <div class="flex-col items-center w-3/5 font-medium text-center">
-          <div class="text-2xl md:text-5xl">Score</div>
+        <div
+          class="flex-col items-center font-medium text-center"
+          classList={{
+            "w-3/5": props.showGames,
+            "w-full": !props.showGames,
+          }}
+        >
           <div
-            class="leading-none text-[15rem] font-seven md:text-[28rem] transition-all duration-200 ease-out"
+            class="text-2xl md:text-5xl transition-colors duration-200"
             classList={{
-              "score-bounce": isAnimating(),
+              "text-yellow-400": props.isServing,
+              "text-white": !props.isServing,
             }}
+            data-testid={`${props.testid}-score-title`}
+            data-serving={props.isServing ? "true" : "false"}
+          >
+            {t(props.lang, "score")}
+          </div>
+          <div
+            class="leading-none text-[15rem] font-seven md:text-[28rem] transition-all duration-200 ease-out cursor-pointer select-none"
+            onClick={handleScoreNumberClick}
             data-testid={`${props.testid}-score`}
           >
             <span
-              class="transition-all duration-300 ease-out"
+              class="inline-block transition-all duration-300 ease-out"
               classList={{
+                "score-bounce": isAnimating(),
                 "text-rose-400 score-glow-correction": props.redNumber,
                 "text-white": !props.redNumber && !isAnimating(),
                 "text-green-400 score-glow-increase": !props.redNumber && isAnimating() && scoreChange() === 'increase',
@@ -112,30 +141,8 @@ export default function PlayerScore(props: PlayerScoreProps) {
             </span>
 
           </div>
-        </div>
-        <div class="flex-col items-center w-2/5 text-center">
-          <div class="text-xl font-medium tracking-wider md:text-3xl">
-            Games
-          </div>
-          <div
-            class="text-9xl leading-none md:text-[16rem] font-seven transition-all duration-300 ease-out"
-            classList={{
-              "scale-125 text-green-400 games-glow": gamesAnimating(),
-              "scale-100 text-white": !gamesAnimating(),
-            }}
-            data-testid={`${props.testid}-games`}
-          >
-            {props.games}
-          </div>
-
-          {props.isServing && (
-            <div class="bg-yellow-400 text-black text-sm px-2 py-1 rounded-full font-bold">
-              SERVE
-            </div>
-          )}
-
-          {props.mode === GameMode.Game && props.matchHasNotStarted && (
-            <div class="flex justify-center mt-2">
+          {!props.showGames && props.mode === GameMode.Game && props.matchHasNotStarted && (
+            <div class="flex justify-center items-center mt-2 gap-2">
               <button
                 class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
                 classList={{
@@ -147,14 +154,71 @@ export default function PlayerScore(props: PlayerScoreProps) {
                 onClick={() => props.onChooseInitialServer?.()}
                 data-testid={`${props.testid}-serve-button`}
               >
-                {props.isChosenAsInitialServer ? `${props.name} Will Serve` : `${props.name} Serves`}
+                {props.isChosenAsInitialServer
+                  ? t(props.lang, "willServe", { name: props.name })
+                  : t(props.lang, "serves", { name: props.name })}
+              </button>
+              <button
+                class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out bg-blue-300 border-blue-500"
+                onClick={() => props.onSwapSides?.()}
+                data-testid="swap-sides-button"
+              >
+                {t(props.lang, "swapSides")} ({props.buttonLabel})
               </button>
             </div>
           )}
-
         </div>
+        {props.showGames && (
+          <div class="flex-col items-center w-2/5 text-center">
+            <div class="text-xl font-medium tracking-wider md:text-3xl">
+              {t(props.lang, "games")}
+            </div>
+            <div
+              class="text-9xl leading-none md:text-[16rem] font-seven"
+              data-testid={`${props.testid}-games`}
+            >
+              <span
+                class="inline-block transition-all duration-300 ease-out"
+                classList={{
+                  "scale-125 text-green-400 games-glow": gamesAnimating(),
+                  "scale-100 text-white": !gamesAnimating(),
+                }}
+              >
+                {props.games}
+              </span>
+            </div>
+
+            {props.mode === GameMode.Game && props.matchHasNotStarted && (
+              <div class="flex flex-col items-center mt-2 gap-2">
+                <button
+                  class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
+                  classList={{
+                    "scale-95": buttonPressed(),
+                    "scale-100": !buttonPressed(),
+                    "bg-green-400 border-green-600": props.isChosenAsInitialServer,
+                    "bg-gray-300 border-gray-500": !props.isChosenAsInitialServer,
+                  }}
+                  onClick={() => props.onChooseInitialServer?.()}
+                  data-testid={`${props.testid}-serve-button`}
+                >
+                  {props.isChosenAsInitialServer
+                    ? t(props.lang, "willServe", { name: props.name })
+                    : t(props.lang, "serves", { name: props.name })}
+                </button>
+                <button
+                  class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out bg-blue-300 border-blue-500"
+                  onClick={() => props.onSwapSides?.()}
+                  data-testid="swap-sides-button"
+                >
+                  {t(props.lang, "swapSides")} ({props.buttonLabel})
+                </button>
+              </div>
+            )}
+
+          </div>
+        )}
       </div>
-      {props.mode === GameMode.Game && (
+      {props.showScoreButtons && props.mode === GameMode.Game && (
         <div class="flex col-span-full col-start-1 justify-center mt-8 text-lg font-medium tracking-wider md:text-2xl">
           <button
             class="py-2 px-4 mx-4 text-black uppercase bg-white border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
@@ -165,11 +229,11 @@ export default function PlayerScore(props: PlayerScoreProps) {
             onClick={handleScoreClick}
             data-testid={`${props.testid}-button`}
           >
-            {props.name} Scored
+            {t(props.lang, "scored", { name: props.name })}
           </button>
         </div>
       )}
-      {props.mode === GameMode.Correction && (
+      {props.showScoreButtons && props.mode === GameMode.Correction && (
         <div class="flex col-span-full col-start-1 justify-center mt-8 text-2xl font-medium tracking-wider">
           <button
             class="py-2 px-4 mx-4 text-black uppercase bg-white border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l font-sports selectable transition-transform duration-150 ease-out"
@@ -180,7 +244,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
             data-testid={`${props.testid}-correction-button`}
             onClick={handleCorrectionClick}
           >
-            Subtract point from {props.name}
+            {t(props.lang, "subtractPoint", { name: props.name })}
           </button>
         </div>
       )}

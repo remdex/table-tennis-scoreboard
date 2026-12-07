@@ -1,3 +1,5 @@
+import { defaultLanguage, type Language } from "./i18n";
+
 export enum GameMode {
   GameOver = 0,
   MatchOver = 1,
@@ -5,6 +7,7 @@ export enum GameMode {
   Correction = 3,
   Setup = 4,
   SwitchingSides = 5,
+  SwitchingSidesBeforeMatch = 6,
 }
 
 // TODO: add config for showing swap ends reminder
@@ -17,10 +20,14 @@ export type GameConfig = {
   scoreCorrectionKey: string;
   winningScore: number;
   switchSides: boolean;
+  carryButtons: boolean;
   player1CorrectionKey: string;
   player2CorrectionKey: string;
   autoRestart: boolean;
+  showScoreButtons: boolean;
   backlogUrl?: string;
+  backlogPollIntervalMs: number;
+  language: Language;
 };
 
 export type Player = {
@@ -56,14 +63,27 @@ export type BacklogEvent = {
   timestamp: string;
 };
 
+const isTasmotaBuild = import.meta.env?.PUBLIC_TASMOTA_BUILD === "1";
+const basePath = (import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/");
+const predefinedBacklogUrl =
+  import.meta.env?.PUBLIC_BACKLOG_URL ||
+  (isTasmotaBuild ? `${basePath}events` : undefined);
+
+export const BACKLOG_POLL_INTERVAL_OPTIONS = [500, 1000, 1500] as const;
+
 export const defaultGameConfig: GameConfig = {
   matchLength: 5,
   winningScore: 11,
   switchSides: true,
-  autoRestart: false,
+  carryButtons: false,
+  autoRestart: true,
+  showScoreButtons: false,
   player1Key: "ArrowLeft",
   player2Key: "ArrowRight",
   scoreCorrectionKey: "Tab",
   player1CorrectionKey: "1",
   player2CorrectionKey: "2",
+  backlogUrl: predefinedBacklogUrl,
+  backlogPollIntervalMs: 500,
+  language: defaultLanguage,
 };

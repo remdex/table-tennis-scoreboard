@@ -1,4 +1,4 @@
-import { createSignal, Switch, Match, onMount, Show } from "solid-js";
+import { createSignal, createEffect, Switch, Match, onMount, onCleanup, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import {
   GameMode,
@@ -12,6 +12,8 @@ import SwitchingSides from "./SwitchingSides";
 import MatchOver from "./MatchOver";
 import Setup from "./Setup";
 import Menu from "./Menu";
+import { defaultLanguage, normalizeLanguage, t, type Language } from "./i18n";
+import { soundService } from "./SoundService";
 
 // TODO: make option to download match data
 // TODO: load initial config from localStorage
@@ -19,14 +21,17 @@ import Menu from "./Menu";
 
 export default function Game() {
   const [mode, setMode] = createSignal<GameMode>(GameMode.Game);
+  const [soundUnlocked, setSoundUnlocked] = createSignal<boolean>(
+    soundService.isAudioUnlocked(),
+  );
   const [matchState, setMatchState] = createStore<MatchState>({
     player1: {
-      name: "Player 1",
+      name: t(defaultLanguage, "player1Default"),
       score: 0,
       games: 0,
     },
     player2: {
-      name: "Player 2",
+      name: t(defaultLanguage, "player2Default"),
       score: 0,
       games: 0,
     },
@@ -39,13 +44,53 @@ export default function Game() {
     ...defaultGameConfig,
   });
 
+  createEffect(() => {
+    soundService.setLanguage(config.language);
+  });
+
+  const setLanguage = (lang: Language) => {
+    const prevLang = config.language;
+    const nextConfig = { ...config, language: lang };
+    setConfig("language", lang);
+    if (globalThis.localStorage) {
+      localStorage.setItem("config", JSON.stringify(nextConfig));
+    }
+    setMatchState((state) => ({
+      ...state,
+      player1: {
+        ...state.player1,
+        name:
+          state.player1.name === t(prevLang, "player1Default")
+            ? t(lang, "player1Default")
+            : state.player1.name,
+      },
+      player2: {
+        ...state.player2,
+        name:
+          state.player2.name === t(prevLang, "player2Default")
+            ? t(lang, "player2Default")
+            : state.player2.name,
+      },
+    }));
+  };
+
   onMount(() => {
+    const unsubscribeSound = soundService.onUnlockChange((unlocked) => {
+      setSoundUnlocked(unlocked);
+    });
+    onCleanup(unsubscribeSound);
+
     if (globalThis.localStorage) {
       const loadedConfig = JSON.parse(localStorage.getItem("config") ?? "{}");
+      let activeLang: Language = defaultLanguage;
       if (loadedConfig instanceof Object) {
+        activeLang = normalizeLanguage(
+          loadedConfig.language ?? defaultLanguage
+        );
         setConfig({
           ...defaultGameConfig,
           ...loadedConfig,
+          language: activeLang,
         });
       }
       const player1Name = localStorage.getItem("player1Name");
@@ -55,11 +100,11 @@ export default function Game() {
         ...state,
         player1: {
           ...state.player1,
-          name: player1Name ?? state.player1.name,
+          name: player1Name ?? t(activeLang, "player1Default"),
         },
         player2: {
           ...state.player2,
-          name: player2Name ?? state.player2.name,
+          name: player2Name ?? t(activeLang, "player2Default"),
         },
         initialServer: initialServer || state.initialServer,
       }));
@@ -79,7 +124,7 @@ export default function Game() {
         score: 0,
       },
     }));
-    if (config.switchSides) {
+    if (config.switchSides && !config.autoRestart) {
       setMode(GameMode.SwitchingSides);
       setTimeout(() => {
         setMode(GameMode.Game);
@@ -89,7 +134,45 @@ export default function Game() {
     }
   };
   const newMatch = () => {
-    setMode(GameMode.Game);
+    // Swap sides before new match if switchSides is enabled
+    if (config.switchSides) {
+      setMatchState((state) => ({
+        player1: {
+          name: state.player1.name,
+          score: 0,
+          games: 0,
+        },
+        player2: {
+          name: state.player2.name,
+          score: 0,
+          games: 0,
+        },
+        gameLog: [],
+        swapped: !state.swapped, // Toggle swapped for new match
+        initialServer: state.initialServer, // Preserve the previous initial server choice
+      }));
+      setMode(GameMode.SwitchingSidesBeforeMatch);
+    } else {
+      setMatchState((state) => ({
+        player1: {
+          name: state.player1.name,
+          score: 0,
+          games: 0,
+        },
+        player2: {
+          name: state.player2.name,
+          score: 0,
+          games: 0,
+        },
+        gameLog: [],
+        swapped: false,
+        initialServer: state.initialServer, // Preserve the previous initial server choice
+      }));
+      setMode(GameMode.Game);
+    }
+  };
+
+  const resetMatch = () => {
     setMatchState((state) => ({
       player1: {
         name: state.player1.name,
@@ -102,9 +185,10 @@ export default function Game() {
         games: 0,
       },
       gameLog: [],
-      swapped: false,
-      initialServer: state.initialServer, // Preserve the previous initial server choice
+      swapped: state.swapped,
+      initialServer: state.initialServer,
     }));
+    setMode(GameMode.Game);
   };
 
   return (
@@ -116,7 +200,8 @@ export default function Game() {
         "bg-green-700":
           mode() === GameMode.GameOver ||
           mode() === GameMode.MatchOver ||
-          mode() === GameMode.SwitchingSides,
+          mode() === GameMode.SwitchingSides ||
+          mode() === GameMode.SwitchingSidesBeforeMatch,
         "bg-yellow-500": mode() === GameMode.Setup,
       }}
       id="main-content"
@@ -133,13 +218,17 @@ export default function Game() {
               config={config}
               matchState={matchState}
               newGame={newGame}
+              onSwapSides={() => setMatchState((state) => ({ ...state, swapped: !state.swapped }))}
             />
           </Match>
           <Match when={mode() === GameMode.GameOver}>
             <GameOver matchState={matchState} config={config} newGame={newGame} />
           </Match>
           <Match when={mode() === GameMode.SwitchingSides}>
-            <SwitchingSides setMode={setMode} />
+            <SwitchingSides setMode={setMode} isBeforeMatch={false} setMatchState={setMatchState} config={config} />
+          </Match>
+          <Match when={mode() === GameMode.SwitchingSidesBeforeMatch}>
+            <SwitchingSides setMode={setMode} isBeforeMatch={true} setMatchState={setMatchState} config={config} />
           </Match>
           <Match when={mode() === GameMode.MatchOver}>
             <MatchOver newMatch={newMatch} matchState={matchState} config={config} />
@@ -156,51 +245,74 @@ export default function Game() {
         </Switch>
       </div>
 
-      <div id="correction" class="fixed bottom-0 left-0 mb-4 ml-4">
-        <Switch fallback={<div></div>}>
-          <Match when={mode() === GameMode.Game}>
-            <button
-              class="py-2 px-4 font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l selectable"
-              data-testid="correction-button"
-              title="Correct a scoring mistake"
-              onClick={() => setMode(GameMode.Correction)}
-            >
-              Correction
-            </button>
-          </Match>
-          <Match when={mode() === GameMode.Correction}>
-            <button
-              class="py-2 px-4 font-mono font-bold text-black uppercase bg-white border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l selectable"
-              onClick={() => setMode(GameMode.Game)}
-              title="Correct a scoring mistake"
-              data-testid="end-correction-button"
-            >
-              Correction Complete
-            </button>
-          </Match>
-        </Switch>
-      </div>
       <Show when={mode() !== GameMode.Setup}>
+        <Show when={!soundUnlocked()}>
+          <button
+            type="button"
+            id="sound-status-button"
+            data-testid="sound-status-button"
+            onClick={() => soundService.unlock()}
+            title={t(config.language, "soundLocked")}
+            class="fixed left-0 bottom-0 ml-4 mb-4 px-3 py-2 flex items-center gap-2 font-mono text-xs md:text-sm font-bold uppercase bg-amber-300 text-black border border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 cursor-pointer selectable"
+          >
+            <span aria-hidden="true">🔇</span>
+            <span>{t(config.language, "soundLocked")}</span>
+          </button>
+        </Show>
         <Menu>
           <ul class="min-w-24 text-center mb-2 bg-white border border-b-4 border-r-4 box-shadow border-black font-mono font-bold divide-y-2 divide-y-black">
+            <Show when={mode() === GameMode.Game}>
+              <li class="p-2">
+                <button
+                  class="cursor-pointer whitespace-nowrap"
+                  data-testid="correction-button"
+                  title={t(config.language, "correction")}
+                  onClick={() => setMode(GameMode.Correction)}
+                >
+                  {t(config.language, "correction")}
+                </button>
+              </li>
+            </Show>
+            <Show when={mode() === GameMode.Correction}>
+              <li class="p-2">
+                <button
+                  class="cursor-pointer whitespace-nowrap"
+                  onClick={() => setMode(GameMode.Game)}
+                  title={t(config.language, "correctionComplete")}
+                  data-testid="end-correction-button"
+                >
+                  {t(config.language, "correctionComplete")}
+                </button>
+              </li>
+            </Show>
             <li class="p-2">
-              <a href="/help" target="_blank" data-testid="help-button">
-                Help
+              <button
+                class="cursor-pointer whitespace-nowrap"
+                onClick={resetMatch}
+                title={t(config.language, "newMatch")}
+                data-testid="menu-new-match-button"
+              >
+                {t(config.language, "newMatch")}
+              </button>
+            </li>
+            <li class="p-2">
+              <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}help`} target="_blank" data-testid="help-button">
+                {t(config.language, "help")}
               </a>
             </li>
             <li class="p-2">
               <button
                 class="cursor-pointer"
                 onClick={() => setMode(GameMode.Setup)}
-                title="Configure Match Settings"
+                title={t(config.language, "setup")}
                 data-testid="setup-button"
               >
-                Setup
+                {t(config.language, "setup")}
               </button>
             </li>
             <li class="p-2">
               <button
-                class="cursor-pointer"
+                class="cursor-pointer whitespace-nowrap"
                 onClick={() => {
                   if (document.fullscreenElement) {
                     document.exitFullscreen();
@@ -208,10 +320,34 @@ export default function Game() {
                     document.documentElement.requestFullscreen();
                   }
                 }}
-                title="Toggle fullscreen mode"
+                title={t(config.language, "fullscreen")}
                 data-testid="fullscreen-button"
               >
-                Fullscreen
+                {t(config.language, "fullscreen")}
+              </button>
+            </li>
+            <li class="p-2 flex items-center justify-center gap-2">
+              <button
+                class="cursor-pointer px-1.5 py-0.5 rounded"
+                classList={{
+                  "bg-black text-white": config.language === "en",
+                  "text-gray-600": config.language !== "en",
+                }}
+                onClick={() => setLanguage("en")}
+                data-testid="lang-en-button"
+              >
+                EN
+              </button>
+              <button
+                class="cursor-pointer px-1.5 py-0.5 rounded"
+                classList={{
+                  "bg-black text-white": config.language === "lt",
+                  "text-gray-600": config.language !== "lt",
+                }}
+                onClick={() => setLanguage("lt")}
+                data-testid="lang-lt-button"
+              >
+                LT
               </button>
             </li>
           </ul>

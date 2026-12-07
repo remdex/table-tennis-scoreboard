@@ -1,6 +1,6 @@
 # Backend API Documentation
 
-This directory contains the PHP backend for handling game events and maintaining a backlog of all game actions.
+This directory contains the PHP backend for handling game events (`payload.php`) and device IP check-ins (`ip.php`). Data can be stored in JSON files (default) or in MySQL.
 
 ## Supported Event Types
 
@@ -18,42 +18,100 @@ export enum BacklogEventType {
 
 ## Payload Structure
 
-Events are stored in JSON format as an array of objects. Each event contains:
+Events are returned as an array of objects. Each event contains:
 - `type`: The event type (1-5 as defined above)
 - `timestamp`: When the event occurred (YYYY-MM-DD HH:MM:SS format)
 
-### Example payload.json:
-
 ```json
 [
-    {
-        "type": 1,
-        "timestamp": "2025-08-06 07:08:51"
-    },
-    {
-        "type": 2,
-        "timestamp": "2025-08-06 07:08:52"
-    }
+    { "type": 1, "timestamp": "2025-08-06 07:08:51" },
+    { "type": 2, "timestamp": "2025-08-06 07:08:52" }
 ]
 ```
 
 ## API Usage
 
-Send HTTP GET requests to `payload.php` with the event type parameter:
+### payload.php
+
+| Request | Description |
+|---------|-------------|
+| `payload.php?type=N[&hash=H]` | Add event of type `N` to the queue |
+| `payload.php[?hash=H]` | Return all queued events and clear them |
+
+- Type `5` (restart) clears all earlier events in that queue before adding itself.
+- `hash` is optional and gives each dashboard user an isolated queue. It must match `[A-Za-z0-9_-]{1,64}`, otherwise HTTP 400 is returned. Without a hash, the default shared queue is used.
+
+### ip.php
+
+| Request | Description |
+|---------|-------------|
+| `ip.php?h=H&ip=1.2.3.4` | Device check-in: store the IPv4 address for hash `H` |
+| `ip.php?h=H` | HTML page showing the device IP and links (auto-refreshes until the device reports) |
+| `ip.php?h=H&format=json` | JSON lookup (`ip`, `updated_at`, `scoreboard`, `config`); 404 if unknown |
+
+`h` is required and must match `[a-zA-Z0-9_-]{8,64}`. Entries older than 90 days are pruned.
 
 ### Home Assistant Integration Example:
 
 ```yaml
 shell_command:
-  player_1_scored: 'curl -k "http://example.com/payload.php?type=1"'
-  player_2_scored: 'curl -k "http://example.com/payload.php?type=2"'
-  player_1_decrease: 'curl -k "http://example.com/payload.php?type=3"'
-  player_2_decrease: 'curl -k "http://example.com/payload.php?type=4"'
-  restart_game: 'curl -k "http://example.com/payload.php?type=5"'
+  player_1_scored: 'curl -k "http://example.com/payload.php?type=1&hash=YOUR_HASH"'
+  player_2_scored: 'curl -k "http://example.com/payload.php?type=2&hash=YOUR_HASH"'
+  player_1_decrease: 'curl -k "http://example.com/payload.php?type=3&hash=YOUR_HASH"'
+  player_2_decrease: 'curl -k "http://example.com/payload.php?type=4&hash=YOUR_HASH"'
+  restart_game: 'curl -k "http://example.com/payload.php?type=5&hash=YOUR_HASH"'
 ```
+
+## Storage Backends
+
+Backends are classes implementing an interface; the endpoints choose one based on `backends/settings/db_config.php`.
+
+| Interface | JSON class | MySQL (PDO) class |
+|-----------|-----------|-------------------|
+| `PayloadBackend` (`add`, `fetchAndClear`) | `JsonBackend` | `PdoBackend` |
+| `IpBackend` (`save`, `find`) | `JsonIpBackend` | `PdoIpBackend` |
+
+To add a new backend, implement the interface and add a branch in the "Backend selection" block of `payload.php` / `ip.php`.
+
+### JSON (default)
+
+Used when `'enabled' => false`. Files are stored in `backends/storage/`:
+- `payload.json` - default event queue
+- `payload_<hash>.json` - event queue per hash
+- `ips.json` - device IPs
+
+The web server user needs write access to this folder.
+
+### MySQL
+
+1. Create the database (`tt`) and tables:
+   ```bash
+   mysql -u USER -p < backends/doc/schema.sql
+   ```
+2. Configure credentials **without editing the committed `db_config.php`** (it defaults to JSON storage, so the app works out of the box). Use either:
+   - a git-ignored file: copy `backends/settings/db_config.local.example.php` to `backends/settings/db_config.local.php`, fill it in and keep `'enabled' => true`; or
+   - environment variables: `TT_DB_ENABLED=1`, `TT_DB_HOST`, `TT_DB_PORT`, `TT_DB_DATABASE`, `TT_DB_USERNAME`, `TT_DB_PASSWORD`, `TT_DB_CHARSET`.
+
+   Precedence: environment variables > `db_config.local.php` > defaults in `db_config.php`.
+
+Tables: `payload_events` (`hash`, `type`, `created_at`) and `device_ips` (`hash`, `ip`, `updated_at` in UTC).
+
+Existing JSON data is not migrated automatically.
+
+> **Security:** `backends/settings/` (DB password) and `backends/storage/` must not be web-accessible. `backends/storage/.htaccess` denies access on Apache; add an equivalent deny rule for other web servers (e.g. nginx) and for `settings/`.
 
 ## Files
 
-- `payload.php` - Main API endpoint for receiving and processing events
-- `payload.json` - JSON file storing the event backlog
-- `README.md` - This documentation file
+```
+payload.php                      Event endpoint
+ip.php                           Device IP endpoint
+backends/
+  PayloadBackend.php, IpBackend.php   Interfaces
+  json/                          JSON file backends
+  pdo/                           MySQL backends (+ PdoConnection)
+  settings/db_config.php         Defaults (JSON storage) + override logic
+  settings/db_config.local.php   Your private overrides (git-ignored)
+  storage/                       JSON data files
+  doc/schema.sql                 SQL schema (database + tables)
+README.md                        This documentation
+```

@@ -152,6 +152,7 @@ test.describe("game", () => {
     test("can enter correction mode", async ({ page }) => {
       await expect(page.getByTestId("left-button")).toBeVisible();
       await expect(page.getByTestId("right-button")).toBeVisible();
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
 
       await expect(page.getByTestId("left-correction-button")).toBeVisible();
@@ -163,6 +164,7 @@ test.describe("game", () => {
     test("can leave correction mode", async ({ page }) => {
       await expect(page.getByTestId("left-button")).toBeVisible();
       await expect(page.getByTestId("right-button")).toBeVisible();
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
 
       await expect(page.getByTestId("left-correction-button")).toBeVisible();
@@ -170,6 +172,7 @@ test.describe("game", () => {
       await expect(page.getByTestId("right-correction-button")).toBeVisible();
       await expect(page.getByTestId("right-button")).not.toBeVisible();
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(
         page.getByTestId("left-correction-button"),
@@ -190,10 +193,12 @@ test.describe("game", () => {
         await page.getByTestId("left-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await page.getByTestId("left-correction-button").click();
       await expect(page.getByTestId("left-score")).toContainText("2");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("left-score")).toContainText("2");
     });
@@ -207,10 +212,12 @@ test.describe("game", () => {
         await page.getByTestId("right-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       await page.getByTestId("right-correction-button").click();
       await expect(page.getByTestId("right-score")).toContainText("2");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("right-score")).toContainText("2");
     });
@@ -224,12 +231,14 @@ test.describe("game", () => {
         await page.getByTestId("right-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       for (let i = 0; i < 3; ++i) {
         await page.getByTestId("right-correction-button").click();
       }
       await expect(page.getByTestId("right-score")).toContainText("0");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("right-score")).toContainText("0");
     });
@@ -243,12 +252,14 @@ test.describe("game", () => {
         await page.getByTestId("left-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       for (let i = 0; i < 4; ++i) {
         await page.getByTestId("left-correction-button").click();
       }
       await expect(page.getByTestId("left-score")).toContainText("4");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("left-score")).toContainText("4");
     });
@@ -260,12 +271,14 @@ test.describe("game", () => {
         await page.getByTestId("left-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       for (let i = 0; i < 10; ++i) {
         await page.getByTestId("left-correction-button").click();
       }
       await expect(page.getByTestId("left-score")).toContainText("0");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("left-score")).toContainText("0");
     });
@@ -277,12 +290,14 @@ test.describe("game", () => {
         await page.getByTestId("right-button").click();
       }
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("correction-button").click();
       for (let i = 0; i < 10; ++i) {
         await page.getByTestId("right-correction-button").click();
       }
       await expect(page.getByTestId("right-score")).toContainText("0");
 
+      await page.getByTestId("menu-button").click();
       await page.getByTestId("end-correction-button").click();
       await expect(page.getByTestId("right-score")).toContainText("0");
     });
@@ -530,46 +545,54 @@ test.describe("game", () => {
   });
 
   test.describe("serving functionality", () => {
-    test("shows serve indicator for correct player", async ({ page }) => {
+    test("shows serve indicator via Score title color for correct player", async ({ page }) => {
       // At start (0-0), Player 1 should be serving (left player)
-      await expect(page.getByTestId("left-name")).toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).not.toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("left-score-title")).toHaveClass(/text-yellow-400/);
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "false");
+      await expect(page.getByTestId("right-score-title")).toHaveClass(/text-white/);
 
       // After 1 point (1-0), Player 1 still serves
       await page.getByTestId("left-button").click();
-      await expect(page.getByTestId("left-name")).toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).not.toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "false");
 
       // After 2 points (2-0), Player 2 should serve
       await page.getByTestId("left-button").click();
-      await expect(page.getByTestId("left-name")).not.toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "false");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("right-score-title")).toHaveClass(/text-yellow-400/);
 
       // After 3 points (3-0), Player 2 still serves
       await page.getByTestId("left-button").click();
-      await expect(page.getByTestId("left-name")).not.toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "false");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "true");
 
       // After 4 points (4-0), Player 1 serves again
       await page.getByTestId("left-button").click();
-      await expect(page.getByTestId("left-name")).toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).not.toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "false");
     });
 
     test("alternates starting server between games", async ({ page }) => {
       // Game 1: Player 1 starts serving
-      await expect(page.getByTestId("left-name")).toContainText("SERVE");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "false");
       
       // Play a quick game where left wins
-      await setSideScore(page, "left", 11);
       await setSideScore(page, "right", 5);
+      await setSideScore(page, "left", 11);
       
       // Start next game
       await page.getByTestId("new-game-button").click();
+      if (await page.getByTestId("start-game-button").isVisible()) {
+        await page.getByTestId("start-game-button").click();
+      }
       
-      // Game 2: Player 2 should start serving (right player)
-      await expect(page.getByTestId("left-name")).not.toContainText("SERVE");
-      await expect(page.getByTestId("right-name")).toContainText("SERVE");
+      // Game 2: sides swapped (Player 2 is now on the left) and Player 2 starts serving
+      await expect(page.getByTestId("left-name")).toContainText("Player 2");
+      await expect(page.getByTestId("left-score-title")).toHaveAttribute("data-serving", "true");
+      await expect(page.getByTestId("right-score-title")).toHaveAttribute("data-serving", "false");
     });
   });
 });
