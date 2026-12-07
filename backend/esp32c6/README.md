@@ -80,6 +80,11 @@ In **`http://<esp32-ip>/tennis/config`**, you can set a **Third-Party URL** (e.g
 
 ---
 
+## OTA Updates (Wi-Fi — Preserves All Settings)
+Once you have flashed the OTA-enabled merged binary once via USB, you can update the firmware or web UI directly from **`http://<esp32-ip>/tennis/config`** (**Section 4: OTA Update**) without losing Wi-Fi credentials, paired Zigbee buttons, or webhook settings:
+- **Firmware update:** Upload `backend/esp32c6/build/table_tennis_c6.bin` (writes to the inactive `ota_0`/`ota_1` slot with automatic bootloader rollback if a bad image fails to boot).
+- **Web UI update:** Upload `backend/esp32c6/build/storage.bin` (replaces the LittleFS `/tennis/` partition while keeping `nvs` and Zigbee NVRAM untouched).
+
 ## Multilanguage Support (EN / LT)
 - **Scoreboard Web UI (`/tennis/`):** Supports **English (`EN`)** and **Lithuanian (`LT`)** via the bottom-right menu (`EN | LT`) or **Setup → Language** (saved in browser `localStorage`).
 - **Firmware Config HTML (`/tennis/config`):** Set `TT_LANG=en` or `TT_LANG=lt` in `.env.tasmota` (in the repository root) before running `npm run build:tasmota`. The build script sets the scoreboard's default language and generates `backend/esp32c6/main/tt_lang_config.h` so only the selected language's HTML strings are compiled into the firmware.

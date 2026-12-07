@@ -25,6 +25,8 @@
 #include "mdns.h"
 #include "nvs_flash.h"
 #include "nvs.h"
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
 
@@ -1000,7 +1002,7 @@ static esp_err_t config_handler(httpd_req_t *req) {
         }
     }
 
-    const size_t html_cap = 8192;
+    const size_t html_cap = 12288;
     char *html = malloc(html_cap);
     if (!html) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OOM");
@@ -1099,7 +1101,31 @@ static esp_err_t config_handler(httpd_req_t *req) {
         s_setup_ap_mode ? "" : "3. ", s_ip_hash, s_ssid1, s_ssid2, s_ip_url);
 
     if (!s_setup_ap_mode) {
-        n += snprintf(html + n, html_cap - n, "<p><a href='/tennis/'>" TT_LINK_OPEN_BOARD "</a></p>");
+        const esp_partition_t *running = esp_ota_get_running_partition();
+        n += snprintf(html + n, html_cap - n,
+            "<div class='sec'><h3>" TT_SEC4_TITLE "</h3>"
+            "<p class='hint'>" TT_SEC4_HINT " <code>%s</code></p>"
+            "<label>" TT_SEC4_FW_LABEL "</label>"
+            "<input type='file' id='fw_file' accept='.bin'>"
+            "<button type='button' onclick=\"doOta('/tennis/ota','fw_file','fw_st')\">" TT_SEC4_FW_BTN "</button>"
+            "<p id='fw_st' class='hint'></p>"
+            "<label>" TT_SEC4_WEB_LABEL "</label>"
+            "<input type='file' id='web_file' accept='.bin'>"
+            "<button type='button' class='sec-btn' onclick=\"doOta('/tennis/ota_web','web_file','web_st')\">" TT_SEC4_WEB_BTN "</button>"
+            "<p id='web_st' class='hint'></p>"
+            "<script>"
+            "function doOta(url,fid,sid){"
+            "var f=document.getElementById(fid).files[0],s=document.getElementById(sid);"
+            "if(!f){s.textContent='" TT_SEC4_SELECT_FILE "';return;}"
+            "var x=new XMLHttpRequest();"
+            "x.open('POST',url,true);"
+            "x.upload.onprogress=function(e){if(e.lengthComputable){s.textContent='" TT_SEC4_UPLOADING " '+Math.round(e.loaded*100/e.total)+'%%';}};"
+            "x.onload=function(){s.textContent=(x.status===200)?'" TT_SEC4_DONE_REBOOT "':('" TT_SEC4_ERR " '+x.responseText);};"
+            "x.onerror=function(){s.textContent='" TT_SEC4_ERR " network';};"
+            "s.textContent='" TT_SEC4_UPLOADING " 0%%';x.send(f);"
+            "}</script></div>"
+            "<p><a href='/tennis/'>" TT_LINK_OPEN_BOARD "</a></p>",
+            running ? running->label : "unknown");
     }
     n += snprintf(html + n, html_cap - n, "</body></html>");
     xSemaphoreGive(s_lock);
@@ -1153,24 +1179,183 @@ static esp_err_t tennis_wildcard_handler(httpd_req_t *req) {
     return ESP_OK;
 }
 
+static esp_err_t ota_firmware_handler(httpd_req_t *req) {
+    if (req->content_len <= 0) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Empty firmware file");
+        return ESP_OK;
+    }
+
+    const esp_partition_t *update_part = esp_ota_get_next_update_partition(NULL);
+    if (!update_part) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "No OTA partition");
+        return ESP_OK;
+    }
+    if ((size_t)req->content_len > update_part->size) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Firmware too large");
+        return ESP_OK;
+    }
+
+    ESP_LOGI(TAG, "Starting Firmware OTA (%d bytes) -> %s", req->content_len, update_part->label);
+    esp_ota_handle_t ota_handle = 0;
+    esp_err_t err = esp_ota_begin(update_part, OTA_WITH_SEQUENTIAL_WRITES, &ota_handle);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "esp_ota_begin failed: %s", esp_err_to_name(err));
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OTA begin failed");
+        return ESP_OK;
+    }
+
+    char *buf = malloc(4096);
+    if (!buf) {
+        esp_ota_abort(ota_handle);
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OOM");
+        return ESP_OK;
+    }
+
+    int remaining = req->content_len;
+    while (remaining > 0) {
+        int to_read = remaining > 4096 ? 4096 : remaining;
+        int r = httpd_req_recv(req, buf, to_read);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
+        if (r <= 0) {
+            free(buf);
+            esp_ota_abort(ota_handle);
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Receive error");
+            return ESP_OK;
+        }
+        err = esp_ota_write(ota_handle, buf, r);
+        if (err != ESP_OK) {
+            free(buf);
+            esp_ota_abort(ota_handle);
+            ESP_LOGE(TAG, "esp_ota_write failed: %s", esp_err_to_name(err));
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OTA write failed");
+            return ESP_OK;
+        }
+        remaining -= r;
+    }
+    free(buf);
+
+    err = esp_ota_end(ota_handle);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "esp_ota_end failed: %s", esp_err_to_name(err));
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid firmware image");
+        return ESP_OK;
+    }
+
+    err = esp_ota_set_boot_partition(update_part);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "esp_ota_set_boot_partition failed: %s", esp_err_to_name(err));
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Set boot partition failed");
+        return ESP_OK;
+    }
+
+    ESP_LOGI(TAG, "Firmware OTA successful! Rebooting to %s...", update_part->label);
+    httpd_resp_sendstr(req, "OK");
+
+    esp_timer_handle_t t;
+    const esp_timer_create_args_t targs = { .callback = reboot_timer_cb, .name = "ota_reboot" };
+    if (esp_timer_create(&targs, &t) == ESP_OK) {
+        esp_timer_start_once(t, 1500000);
+    }
+    return ESP_OK;
+}
+
+static esp_err_t ota_web_handler(httpd_req_t *req) {
+    if (req->content_len <= 0) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Empty LittleFS image");
+        return ESP_OK;
+    }
+
+    const esp_partition_t *part = esp_partition_find_first(
+        ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "storage");
+    if (!part) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "No storage partition");
+        return ESP_OK;
+    }
+    if ((size_t)req->content_len > part->size) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Web UI image too large");
+        return ESP_OK;
+    }
+
+    ESP_LOGI(TAG, "Starting Web UI OTA (%d bytes) -> storage", req->content_len);
+    esp_vfs_littlefs_unregister("storage");
+
+    char *buf = malloc(4096);
+    if (!buf) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "OOM");
+        return ESP_OK;
+    }
+
+    size_t offset = 0;
+    size_t erased_up_to = 0;
+    int remaining = req->content_len;
+    while (remaining > 0) {
+        int to_read = remaining > 4096 ? 4096 : remaining;
+        int r = httpd_req_recv(req, buf, to_read);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
+        if (r <= 0) {
+            free(buf);
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Receive error");
+            return ESP_OK;
+        }
+        while (offset + (size_t)r > erased_up_to) {
+            esp_err_t e = esp_partition_erase_range(part, erased_up_to, 4096);
+            if (e != ESP_OK) {
+                free(buf);
+                httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Erase failed");
+                return ESP_OK;
+            }
+            erased_up_to += 4096;
+        }
+        esp_err_t w = esp_partition_write(part, offset, buf, r);
+        if (w != ESP_OK) {
+            free(buf);
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Write failed");
+            return ESP_OK;
+        }
+        offset += (size_t)r;
+        remaining -= r;
+    }
+    free(buf);
+
+    ESP_LOGI(TAG, "Web UI OTA successful (%u bytes)! Rebooting...", (unsigned)offset);
+    httpd_resp_sendstr(req, "OK");
+
+    esp_timer_handle_t t;
+    const esp_timer_create_args_t targs = { .callback = reboot_timer_cb, .name = "ota_web_reboot" };
+    if (esp_timer_create(&targs, &t) == ESP_OK) {
+        esp_timer_start_once(t, 1500000);
+    }
+    return ESP_OK;
+}
+
 static void start_http_server(void) {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn = httpd_uri_match_wildcard;
-    config.max_uri_handlers = 8;
+    config.max_uri_handlers = 12;
     config.stack_size = 8192;
+    config.recv_wait_timeout = 15;
+    config.lru_purge_enable = true;
 
     httpd_handle_t server = NULL;
     ESP_ERROR_CHECK(httpd_start(&server, &config));
 
-    const httpd_uri_t u_root   = { .uri = "/",             .method = HTTP_GET, .handler = root_handler };
-    const httpd_uri_t u_events = { .uri = "/tennis/events",.method = HTTP_GET, .handler = events_handler };
-    const httpd_uri_t u_config = { .uri = "/tennis/config",.method = HTTP_GET, .handler = config_handler };
-    const httpd_uri_t u_tennis = { .uri = "/tennis",       .method = HTTP_GET, .handler = tennis_wildcard_handler };
-    const httpd_uri_t u_assets = { .uri = "/tennis/*",     .method = HTTP_GET, .handler = tennis_wildcard_handler };
+    const httpd_uri_t u_root    = { .uri = "/",               .method = HTTP_GET,  .handler = root_handler };
+    const httpd_uri_t u_events  = { .uri = "/tennis/events",  .method = HTTP_GET,  .handler = events_handler };
+    const httpd_uri_t u_config  = { .uri = "/tennis/config",  .method = HTTP_GET,  .handler = config_handler };
+    const httpd_uri_t u_ota     = { .uri = "/tennis/ota",     .method = HTTP_POST, .handler = ota_firmware_handler };
+    const httpd_uri_t u_ota_web = { .uri = "/tennis/ota_web", .method = HTTP_POST, .handler = ota_web_handler };
+    const httpd_uri_t u_tennis  = { .uri = "/tennis",         .method = HTTP_GET,  .handler = tennis_wildcard_handler };
+    const httpd_uri_t u_assets  = { .uri = "/tennis/*",       .method = HTTP_GET,  .handler = tennis_wildcard_handler };
 
     httpd_register_uri_handler(server, &u_root);
     httpd_register_uri_handler(server, &u_events);
     httpd_register_uri_handler(server, &u_config);
+    httpd_register_uri_handler(server, &u_ota);
+    httpd_register_uri_handler(server, &u_ota_web);
     httpd_register_uri_handler(server, &u_tennis);
     httpd_register_uri_handler(server, &u_assets);
 }
@@ -1354,6 +1539,8 @@ void app_main(void) {
     start_http_server();
     start_mdns();
     s_booting = false;
+    /* Confirm OTA image is healthy so bootloader cancels automatic rollback */
+    esp_ota_mark_app_valid_cancel_rollback();
 
     xTaskCreate(webhook_task, "webhook", 8192, NULL, 4, NULL);
     xTaskCreate(boot_btn_task, "boot_btn", 3072, NULL, 3, NULL);

@@ -58,6 +58,16 @@
 #define TT_SEC3_PASS2              "Wi-Fi 2 slaptažodis (palikite tuščią, jei nekeičiate)"
 #define TT_SEC3_IP_URL             "IP pranešimo URL (palikite tuščią, jei norite išjungti)"
 #define TT_SEC3_SAVE_WIFI          "Išsaugoti Wi-Fi ir perkrauti"
+#define TT_SEC4_TITLE              "4. Atnaujinimas per Wi-Fi (OTA)"
+#define TT_SEC4_HINT               "Wi-Fi, mygtukų ir Zigbee nustatymai išliks nepakitę. Aktyvi dalis:"
+#define TT_SEC4_FW_LABEL           "Programinės įrangos failas (table_tennis_c6.bin)"
+#define TT_SEC4_FW_BTN             "Įkelti programinę įrangą"
+#define TT_SEC4_WEB_LABEL          "Web sąsajos failas (storage.bin)"
+#define TT_SEC4_WEB_BTN            "Įkelti Web sąsają"
+#define TT_SEC4_SELECT_FILE        "Pasirinkite .bin failą."
+#define TT_SEC4_UPLOADING          "Įkeliama..."
+#define TT_SEC4_DONE_REBOOT        "Atnaujinta! Įrenginys perkraunamas..."
+#define TT_SEC4_ERR                "Klaida:"
 #define TT_LINK_OPEN_BOARD         "&larr; Atidaryti švieslentę"
 
 #else
@@ -108,6 +118,16 @@
 #define TT_SEC3_PASS2              "Wi-Fi 2 Password (leave blank to keep)"
 #define TT_SEC3_IP_URL             "IP Notify URL (leave blank to disable)"
 #define TT_SEC3_SAVE_WIFI          "Save Wi-Fi &amp; Reboot"
+#define TT_SEC4_TITLE              "4. OTA Update (Wi-Fi)"
+#define TT_SEC4_HINT               "Wi-Fi, button, and Zigbee settings are preserved. Running slot:"
+#define TT_SEC4_FW_LABEL           "Firmware binary (table_tennis_c6.bin)"
+#define TT_SEC4_FW_BTN             "Upload Firmware"
+#define TT_SEC4_WEB_LABEL          "Web UI image (storage.bin)"
+#define TT_SEC4_WEB_BTN            "Upload Web UI"
+#define TT_SEC4_SELECT_FILE        "Please select a .bin file first."
+#define TT_SEC4_UPLOADING          "Uploading..."
+#define TT_SEC4_DONE_REBOOT        "Update complete! Rebooting..."
+#define TT_SEC4_ERR                "Error:"
 #define TT_LINK_OPEN_BOARD         "&larr; Open Scoreboard"
 
 #endif
