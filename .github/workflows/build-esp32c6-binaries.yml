@@ -142,6 +142,7 @@ jobs:
         if: inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
@@ -149,6 +150,7 @@ jobs:
             gh release upload "$TAG" all-bins/*.bin --clobber
           else
             gh release create "$TAG" all-bins/*.bin \
+              --target "$GITHUB_SHA" \
               --title "ESP32-C6 Firmware $TAG" \
               --notes "ESP32-C6 merged USB flash images (\`0x0\`), Firmware OTA binaries (\`/tennis/ota\`), and Web UI LittleFS OTA images (\`/tennis/ota_web\`) for EN and LT."
           fi
