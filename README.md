@@ -25,6 +25,7 @@ Already have an ESP32-C6-N16/N8 flashed with this firmware and two **Sonoff SNZB
 
 1. **Plug in USB power**
    - Connect the ESP32-C6 to any USB charger, power bank, phone, or TV USB port. *(Note: the ESP32-C6 board has two USB ports — when connecting to a mobile phone, use the **`CH343`** port.)*
+   - **Power bank tip:** Use a **USB-C to USB-C** cable rather than USB-A to USB-C — USB-A ports on power banks can be unreliable or fail to power the board properly.
    - The LED lights up **solid yellow** (booting) and then **slowly blinks blue** (ready for Wi-Fi setup).
 2. **Connect to Wi-Fi**
    - On your phone or laptop, join the open Wi-Fi network **`TableTennis-Setup`** (no password).
