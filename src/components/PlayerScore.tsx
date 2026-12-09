@@ -17,6 +17,7 @@ interface PlayerScoreProps {
   testid: string;
   redNumber: boolean;
   isServing: boolean;
+  showServerControl: boolean;
   matchHasNotStarted: boolean;
   onChooseInitialServer?: Function;
   isChosenAsInitialServer: boolean;
@@ -123,7 +124,11 @@ export default function PlayerScore(props: PlayerScoreProps) {
             {t(props.lang, "score")}
           </div>
           <div
-            class="leading-none text-[15rem] font-seven md:text-[28rem] transition-all duration-200 ease-out cursor-pointer select-none"
+            class="leading-none font-seven transition-all duration-200 ease-out cursor-pointer select-none"
+            classList={{
+              "text-[15rem] md:text-[28rem]": props.score < 100,
+              "text-[9rem] md:text-[18rem]": props.score >= 100,
+            }}
             onClick={handleScoreNumberClick}
             data-testid={`${props.testid}-score`}
           >
@@ -143,21 +148,23 @@ export default function PlayerScore(props: PlayerScoreProps) {
           </div>
           {!props.showGames && props.mode === GameMode.Game && props.matchHasNotStarted && (
             <div class="flex justify-center items-center mt-2 gap-2">
-              <button
-                class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
-                classList={{
-                  "scale-95": buttonPressed(),
-                  "scale-100": !buttonPressed(),
-                  "bg-green-400 border-green-600": props.isChosenAsInitialServer,
-                  "bg-gray-300 border-gray-500": !props.isChosenAsInitialServer,
-                }}
-                onClick={() => props.onChooseInitialServer?.()}
-                data-testid={`${props.testid}-serve-button`}
-              >
-                {props.isChosenAsInitialServer
-                  ? t(props.lang, "willServe", { name: props.name })
-                  : t(props.lang, "serves", { name: props.name })}
-              </button>
+              {props.showServerControl && (
+                <button
+                  class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
+                  classList={{
+                    "scale-95": buttonPressed(),
+                    "scale-100": !buttonPressed(),
+                    "bg-green-400 border-green-600": props.isChosenAsInitialServer,
+                    "bg-gray-300 border-gray-500": !props.isChosenAsInitialServer,
+                  }}
+                  onClick={() => props.onChooseInitialServer?.()}
+                  data-testid={`${props.testid}-serve-button`}
+                >
+                  {props.isChosenAsInitialServer
+                    ? t(props.lang, "willServe", { name: props.name })
+                    : t(props.lang, "serves", { name: props.name })}
+                </button>
+              )}
               <button
                 class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out bg-blue-300 border-blue-500"
                 onClick={() => props.onSwapSides?.()}
@@ -190,21 +197,23 @@ export default function PlayerScore(props: PlayerScoreProps) {
 
             {props.mode === GameMode.Game && props.matchHasNotStarted && (
               <div class="flex flex-col items-center mt-2 gap-2">
-                <button
-                  class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
-                  classList={{
-                    "scale-95": buttonPressed(),
-                    "scale-100": !buttonPressed(),
-                    "bg-green-400 border-green-600": props.isChosenAsInitialServer,
-                    "bg-gray-300 border-gray-500": !props.isChosenAsInitialServer,
-                  }}
-                  onClick={() => props.onChooseInitialServer?.()}
-                  data-testid={`${props.testid}-serve-button`}
-                >
-                  {props.isChosenAsInitialServer
-                    ? t(props.lang, "willServe", { name: props.name })
-                    : t(props.lang, "serves", { name: props.name })}
-                </button>
+                {props.showServerControl && (
+                  <button
+                    class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
+                    classList={{
+                      "scale-95": buttonPressed(),
+                      "scale-100": !buttonPressed(),
+                      "bg-green-400 border-green-600": props.isChosenAsInitialServer,
+                      "bg-gray-300 border-gray-500": !props.isChosenAsInitialServer,
+                    }}
+                    onClick={() => props.onChooseInitialServer?.()}
+                    data-testid={`${props.testid}-serve-button`}
+                  >
+                    {props.isChosenAsInitialServer
+                      ? t(props.lang, "willServe", { name: props.name })
+                      : t(props.lang, "serves", { name: props.name })}
+                  </button>
+                )}
                 <button
                   class="py-1 px-2 text-black uppercase text-xs border-r-2 border-b-2 active:border-r-0 active:border-b-0 active:border-t-2 active:border-l-2 font-sports border-t border-l selectable transition-transform duration-150 ease-out bg-blue-300 border-blue-500"
                   onClick={() => props.onSwapSides?.()}

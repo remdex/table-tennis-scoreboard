@@ -123,6 +123,7 @@ export default function Game() {
         ...state.player2,
         score: 0,
       },
+      lastScorer: undefined,
     }));
     if (config.switchSides && !config.autoRestart) {
       setMode(GameMode.SwitchingSides);
@@ -150,6 +151,7 @@ export default function Game() {
         gameLog: [],
         swapped: !state.swapped, // Toggle swapped for new match
         initialServer: state.initialServer, // Preserve the previous initial server choice
+        lastScorer: undefined,
       }));
       setMode(GameMode.SwitchingSidesBeforeMatch);
     } else {
@@ -167,6 +169,7 @@ export default function Game() {
         gameLog: [],
         swapped: false,
         initialServer: state.initialServer, // Preserve the previous initial server choice
+        lastScorer: undefined,
       }));
       setMode(GameMode.Game);
     }
@@ -187,6 +190,7 @@ export default function Game() {
       gameLog: [],
       swapped: state.swapped,
       initialServer: state.initialServer,
+      lastScorer: undefined,
     }));
     setMode(GameMode.Game);
   };

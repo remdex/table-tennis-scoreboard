@@ -13,12 +13,69 @@ export enum GameMode {
 // TODO: add config for showing swap ends reminder
 // TODO: add config for auto-starting the next game
 
+export type ServerMode = "alternate2" | "lastScorer" | "none";
+
+export type SportPresetId =
+  | "tableTennis"
+  | "volleyball"
+  | "badminton"
+  | "basketball"
+  | "football";
+
+export type SportPreset = {
+  winningScore: number;
+  winByTwo: boolean;
+  matchLength: number;
+  serverMode: ServerMode;
+  switchSides: boolean;
+};
+
+export const SPORT_PRESETS: Record<SportPresetId, SportPreset> = {
+  tableTennis: {
+    winningScore: 11,
+    winByTwo: true,
+    matchLength: 5,
+    serverMode: "alternate2",
+    switchSides: true,
+  },
+  volleyball: {
+    winningScore: 25,
+    winByTwo: true,
+    matchLength: 5,
+    serverMode: "lastScorer",
+    switchSides: true,
+  },
+  badminton: {
+    winningScore: 21,
+    winByTwo: true,
+    matchLength: 3,
+    serverMode: "lastScorer",
+    switchSides: true,
+  },
+  basketball: {
+    winningScore: 0,
+    winByTwo: false,
+    matchLength: 1,
+    serverMode: "none",
+    switchSides: false,
+  },
+  football: {
+    winningScore: 0,
+    winByTwo: false,
+    matchLength: 1,
+    serverMode: "none",
+    switchSides: false,
+  },
+};
+
 export type GameConfig = {
   matchLength: number;
   player1Key: string;
   player2Key: string;
   scoreCorrectionKey: string;
   winningScore: number;
+  winByTwo: boolean;
+  serverMode: ServerMode;
   switchSides: boolean;
   carryButtons: boolean;
   player1CorrectionKey: string;
@@ -48,6 +105,7 @@ export type MatchState = {
   gameLog: GameResult[];
   swapped: boolean;
   initialServer?: 'player1' | 'player2';
+  lastScorer?: 'player1' | 'player2';
 };
 
 export enum BacklogEventType {
@@ -74,6 +132,8 @@ export const BACKLOG_POLL_INTERVAL_OPTIONS = [500, 1000, 1500] as const;
 export const defaultGameConfig: GameConfig = {
   matchLength: 5,
   winningScore: 11,
+  winByTwo: true,
+  serverMode: "alternate2",
   switchSides: true,
   carryButtons: false,
   autoRestart: true,

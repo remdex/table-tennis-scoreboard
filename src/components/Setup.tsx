@@ -1,5 +1,12 @@
-import { createSignal, type Setter } from "solid-js";
-import { GameMode, type GameConfig, type MatchState } from "./common";
+import { createSignal, createEffect, type Setter } from "solid-js";
+import {
+  GameMode,
+  SPORT_PRESETS,
+  type GameConfig,
+  type MatchState,
+  type ServerMode,
+  type SportPresetId,
+} from "./common";
 import { normalizeLanguage, t, type Language } from "./i18n";
 
 interface SetupProps {
@@ -39,6 +46,41 @@ export default function Setup(props: SetupProps) {
   const [selectedLang, setSelectedLang] = createSignal<Language>(
     props.config.language,
   );
+  const [winningScoreVal, setWinningScoreVal] = createSignal(
+    props.config.winningScore,
+  );
+  const [matchLengthVal, setMatchLengthVal] = createSignal(
+    props.config.matchLength,
+  );
+  const [winByTwoVal, setWinByTwoVal] = createSignal(
+    props.config.winByTwo ?? true,
+  );
+  const [serverModeVal, setServerModeVal] = createSignal<ServerMode>(
+    props.config.serverMode ?? "alternate2",
+  );
+  const [switchSidesVal, setSwitchSidesVal] = createSignal(
+    props.config.switchSides,
+  );
+
+  const applyPreset = (presetId: SportPresetId) => {
+    const preset = SPORT_PRESETS[presetId];
+    setWinningScoreVal(preset.winningScore);
+    setMatchLengthVal(preset.matchLength);
+    setWinByTwoVal(preset.winByTwo);
+    setServerModeVal(preset.serverMode);
+    setSwitchSidesVal(preset.switchSides);
+  };
+
+  const isPresetActive = (presetId: SportPresetId) => {
+    const p = SPORT_PRESETS[presetId];
+    return (
+      winningScoreVal() === p.winningScore &&
+      matchLengthVal() === p.matchLength &&
+      winByTwoVal() === p.winByTwo &&
+      serverModeVal() === p.serverMode &&
+      switchSidesVal() === p.switchSides
+    );
+  };
 
   const recordPlayer1Key = (ev: KeyboardEvent) => {
     ev.preventDefault();
@@ -122,7 +164,7 @@ export default function Setup(props: SetupProps) {
     }
 
     let winningScore = parseInt(data.get("winningScore") as string, 10);
-    if (isNaN(winningScore)) {
+    if (isNaN(winningScore) || winningScore < 0) {
       winningScore = props.config.winningScore;
     }
 
@@ -131,6 +173,12 @@ export default function Setup(props: SetupProps) {
     const player2Name =
       data.get("player2Name") ?? props.matchState.player2.name;
 
+    const winByTwo = data.get("winByTwo") === "on" || false;
+    const rawServerMode = (data.get("serverMode") as string) || serverModeVal();
+    const serverMode: ServerMode =
+      rawServerMode === "lastScorer" || rawServerMode === "none"
+        ? rawServerMode
+        : "alternate2";
     const switchSides = data.get("switchSides") === "on" || false;
     const carryButtons = data.get("carryButtons") === "on" || false;
     const autoRestart = data.get("autoRestart") === "on" || false;
@@ -145,6 +193,8 @@ export default function Setup(props: SetupProps) {
     const nextConfig = {
       matchLength,
       winningScore,
+      winByTwo,
+      serverMode,
       switchSides,
       carryButtons,
       autoRestart,
@@ -212,6 +262,38 @@ export default function Setup(props: SetupProps) {
           <option value="lt">Lietuvių (LT)</option>
         </select>
       </div>
+      <section class="mt-6" data-testid="sport-presets">
+        <h4 class="mb-1 text-2xl font-normal tracking-wider font-sports">
+          {t(selectedLang(), "sportPresets")}
+        </h4>
+        <p class="font-mono text-sm mb-3">
+          {t(selectedLang(), "sportPresetsHint")}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          {(
+            [
+              ["tableTennis", "presetTableTennis"],
+              ["volleyball", "presetVolleyball"],
+              ["badminton", "presetBadminton"],
+              ["basketball", "presetBasketball"],
+              ["football", "presetFootball"],
+            ] as const
+          ).map(([id, labelKey]) => (
+            <button
+              type="button"
+              data-testid={`preset-${id}`}
+              onClick={() => applyPreset(id)}
+              class="py-2 px-4 font-mono font-bold uppercase border-t border-l border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable cursor-pointer"
+              classList={{
+                "bg-black text-white": isPresetActive(id),
+                "bg-white text-black": !isPresetActive(id),
+              }}
+            >
+              {t(selectedLang(), labelKey)}
+            </button>
+          ))}
+        </div>
+      </section>
       <div class="grid grid-cols-1 mt-6 md:grid-cols-2 gap-4">
         <div class="flex flex-col">
           <label
@@ -300,8 +382,9 @@ export default function Setup(props: SetupProps) {
           <NumberInputWithButtons
             id="winningScore"
             name="winningScore"
-            default={props.config.winningScore}
-            min={2}
+            default={winningScoreVal()}
+            onValueChange={setWinningScoreVal}
+            min={0}
             step={1}
             increaseText="+"
             decreaseText="-"
@@ -328,7 +411,8 @@ export default function Setup(props: SetupProps) {
           <NumberInputWithButtons
             id="matchLength"
             name="matchLength"
-            default={props.config.matchLength}
+            default={matchLengthVal()}
+            onValueChange={setMatchLengthVal}
             min={1}
             step={2}
             increaseText="+"
@@ -348,6 +432,67 @@ export default function Setup(props: SetupProps) {
         </div>
         <div class="flex flex-col">
           <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "serverTracking")}
+          </h3>
+          <select
+            id="serverMode"
+            name="serverMode"
+            data-testid="server-mode-select"
+            value={serverModeVal()}
+            onChange={(e) => setServerModeVal(e.currentTarget.value as ServerMode)}
+            class="py-2 px-4 w-full font-mono bg-white border-2 border-black focus:outline-none"
+          >
+            <option value="alternate2">
+              {t(selectedLang(), "serverModeAlternate2")}
+            </option>
+            <option value="lastScorer">
+              {t(selectedLang(), "serverModeLastScorer")}
+            </option>
+            <option value="none">
+              {t(selectedLang(), "serverModeNone")}
+            </option>
+          </select>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "serverTrackingInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "winByTwo")}
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="winByTwo"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>{t(selectedLang(), "winByTwoQuestion")}</span>
+              <input
+                type="checkbox"
+                id="winByTwo"
+                name="winByTwo"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="win-by-two-input"
+                checked={winByTwoVal()}
+                onChange={(e) => setWinByTwoVal(e.currentTarget.checked)}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "winByTwoInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
             {t(selectedLang(), "switchSides")}
           </h3>
           <div class="flex items-center mt-4">
@@ -362,7 +507,8 @@ export default function Setup(props: SetupProps) {
                 name="switchSides"
                 class="mr-2 w-5 h-5 text-black border-2 border-black"
                 data-testid="switch-sides-input"
-                checked={props.config.switchSides}
+                checked={switchSidesVal()}
+                onChange={(e) => setSwitchSidesVal(e.currentTarget.checked)}
               />
             </label>
           </div>
@@ -620,6 +766,7 @@ function RecordKeyInput(props: RecordKeyInputProps) {
 
 interface NumberInputWithButtonProps {
   default: number;
+  onValueChange?: (val: number) => void;
   min: number;
   step: number;
   name: string;
@@ -632,23 +779,23 @@ interface NumberInputWithButtonProps {
 
 function NumberInputWithButtons(props: NumberInputWithButtonProps) {
   let inputRef!: HTMLInputElement;
+  createEffect(() => {
+    const val = props.default;
+    if (inputRef && parseInt(inputRef.value, 10) !== val) {
+      inputRef.value = `${val}`;
+    }
+  });
   const increase = () => {
     const next = parseInt(inputRef.value, 10) + props.step;
-    if (isNaN(next)) {
-      inputRef.value = `${props.default}`;
-    } else {
-      inputRef.value = `${next}`;
-    }
+    const val = isNaN(next) ? props.default : next;
+    inputRef.value = `${val}`;
+    props.onValueChange?.(val);
   };
   const decrease = () => {
     const next = parseInt(inputRef.value, 10) - props.step;
-    if (next < props.min) {
-      inputRef.value = `${props.min}`;
-    } else if (isNaN(next)) {
-      inputRef.value = `${props.default}`;
-    } else {
-      inputRef.value = `${next}`;
-    }
+    const val = next < props.min ? props.min : isNaN(next) ? props.default : next;
+    inputRef.value = `${val}`;
+    props.onValueChange?.(val);
   };
 
   return (
@@ -671,6 +818,10 @@ function NumberInputWithButtons(props: NumberInputWithButtonProps) {
             step={props.step}
             min={props.min}
             value={props.default}
+            onInput={(e) => {
+              const v = parseInt(e.currentTarget.value, 10);
+              if (!isNaN(v)) props.onValueChange?.(v);
+            }}
             ref={inputRef}
           />
           <span

@@ -96,6 +96,14 @@ Naudokite švieslentę 100 % lokaliai **ESP32-C6-N16** (16 MB atmintis) įrengin
 | **Zigbee mygtuko paspaudimas** | Trumpas žalias mirktelėjimas |
 | **Siunčiama išorinio URL užklausa** | Nuolat žalia kol siunčiama (maks. 5 s), tada išjungta |
 
+### Kelių sporto šakų palaikymas (šablonai vienu paspaudimu)
+Numatytoji sporto šaka – **Stalo tenisas**, o **Nustatymai → Sporto šakos šablonas** leidžia vienu paspaudimu pritaikyti švieslentę ir kitiems žaidimams:
+- **Stalo tenisas** *(numatyta)*: iki 11 taškų, 2 taškų skirtumas, iki 5 setų, padavimas kas 2 taškus (esant lygiosioms – kas 1), pusių keitimas.
+- **Tinklinis**: iki 25 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
+- **Badmintonas**: iki 21 taško, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
+- **Krepšinis / Futbolas**: be taškų limito (`Pergalės taškai = 0`), vienas žaidimas (be setų stulpelio), padavimo rodymas išjungtas, triženkliai rezultatai (`100+`) automatiškai sumažinami, kad tilptų ekrane.
+- **Laisvi nustatymai**: visus parametrus (**Pergalės taškai**, **2 taškų skirtumas**, **Mačo ilgis**, **Padavimo rodymas**, **Pusių keitimas**, **Mygtukų nešiojimas**) galima laisvai keisti pagal savo taisykles.
+
 ### Daugiakalbiškumas (EN / LT)
 - **Web švieslentės sąsaja:** Perjunkite tarp **anglų (`EN`)** ir **lietuvių (`LT`)** kalbų tiesiai iš meniu apatiniame dešiniajame kampe (`EN | LT`) arba **Nustatymai → Kalba** (išsaugoma `localStorage`).
 - **Tasmota ir ESP32-C6 programinės įrangos kompiliavimas:** Nustatykite `TT_LANG=en` arba `TT_LANG=lt` faile `.env.tasmota` (arba perduokite `-- --lang=lt` komandai `npm run build:tasmota`). Tai nustato numatytąją švieslentės kalbą ir sugeneruoja `backend/esp32c6/main/tt_lang_config.h`, kad ESP32-C6 `/tennis/config` HTML būtų sukompiliuotas ta kalba.

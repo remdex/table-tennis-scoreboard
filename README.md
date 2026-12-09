@@ -96,6 +96,14 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 | **Zigbee button click** | Brief Green Blink |
 | **Sending third-party URL request** | Solid Green while in progress (max 5 s), then Off |
 
+### Multi-Sport Support (1-Click Presets & Custom Rules)
+Defaults to **Table Tennis**, with 1-click presets in **Setup → Sport Preset** for other sports:
+- **Table Tennis** *(default)*: 11 pts, win by 2, best of 5, serve alternates every 2 pts (every 1 at deuce), switch sides.
+- **Volleyball**: 25 pts, win by 2, best of 5, last scorer serves (rally scoring), switch sides.
+- **Badminton**: 21 pts, win by 2, best of 3, last scorer serves, switch sides.
+- **Basketball / Football**: Unlimited points (`Winning Score = 0`), single game (hides Sets column), server tracking off, auto-scales 3-digit scores (`100+`).
+- **Custom**: Mix and match **Winning Score** (`0` = unlimited), **Win by Two**, **Match Length**, **Server Tracking** (`Alternate every 2 pts` / `Last scorer serves` / `Off`), **Switch Sides**, and **Carry Buttons**.
+
 ### Multilanguage Support (EN / LT)
 - **Web Scoreboard UI:** Switch between **English (`EN`)** and **Lithuanian (`LT`)** directly from the bottom-right menu (`EN | LT`) or in **Setup → Language** (saved in `localStorage`).
 - **Tasmota & ESP32-C6 Firmware Build:** Set `TT_LANG=en` or `TT_LANG=lt` in `.env.tasmota` (or pass `-- --lang=lt` to `npm run build:tasmota`). This sets the scoreboard's default language and generates `backend/esp32c6/main/tt_lang_config.h` so the ESP32-C6 `/tennis/config` HTML is compiled in that language.

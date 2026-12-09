@@ -43,10 +43,13 @@ export default function PlayingGame(props: PlayingGameProps) {
   // Backlog service setup
   let backlogService: BacklogService | null = null;
 
-  // Calculate who should serve based on total points scored and games played
-  // In table tennis, players alternate serving every 2 points within a game
-  // AND the first server alternates between games
-  const calculateCurrentServer = (): 'player1' | 'player2' => {
+  // Calculate who should serve based on configured serverMode
+  const calculateCurrentServer = (): 'player1' | 'player2' | undefined => {
+    const serverMode = props.config.serverMode ?? "alternate2";
+    if (serverMode === "none") {
+      return undefined;
+    }
+
     const p1 = props.matchState.player1.score;
     const p2 = props.matchState.player2.score;
     const totalPoints = p1 + p2;
@@ -60,8 +63,12 @@ export default function PlayingGame(props: PlayingGameProps) {
       gameStartServer = initialServer === 'player1' ? 'player2' : 'player1';
     }
 
-    // If either player has reached (winningScore - 1), alternate every point
-    if (p1 >= winningScore - 1 && p2 >= winningScore - 1) {
+    if (serverMode === "lastScorer") {
+      return props.matchState.lastScorer ?? gameStartServer;
+    }
+
+    // Table tennis mode: alternate every 2 points, or every 1 point at deuce
+    if (winningScore > 0 && p1 >= winningScore - 1 && p2 >= winningScore - 1) {
       // Deuce: alternate every point
       if (totalPoints % 2 === 0) {
         return gameStartServer;
@@ -127,10 +134,11 @@ export default function PlayingGame(props: PlayingGameProps) {
         state.player1.score === 0 && state.player2.score === 0 && 
         state.player1.games === 0 && state.player2.games === 0;
       
-      // check for win
+      // check for win (disabled when winningScore === 0 for unlimited free-counting sports)
       if (
+        props.config.winningScore > 0 &&
         nextScore >= props.config.winningScore &&
-        nextScore > state.player2.score + 1
+        (!props.config.winByTwo || nextScore > state.player2.score + 1)
       ) {
         // update games
         let nextGames = state.player1.games + 1;
@@ -145,6 +153,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         return {
           ...state,
           initialServer: needsInitialServer ? 'player1' : state.initialServer,
+          lastScorer: 'player1',
           gameLog: [
             ...state.gameLog,
             {
@@ -163,6 +172,7 @@ export default function PlayingGame(props: PlayingGameProps) {
       return {
         ...state,
         initialServer: needsInitialServer ? 'player1' : state.initialServer,
+        lastScorer: 'player1',
         player1: {
           ...state.player1,
           score: nextScore,
@@ -188,10 +198,11 @@ export default function PlayingGame(props: PlayingGameProps) {
         state.player1.score === 0 && state.player2.score === 0 && 
         state.player1.games === 0 && state.player2.games === 0;
       
-      // check for win
+      // check for win (disabled when winningScore === 0 for unlimited free-counting sports)
       if (
+        props.config.winningScore > 0 &&
         nextScore >= props.config.winningScore &&
-        nextScore > state.player1.score + 1
+        (!props.config.winByTwo || nextScore > state.player1.score + 1)
       ) {
         // update games
         let nextGames = state.player2.games + 1;
@@ -206,6 +217,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         return {
           ...state,
           initialServer: needsInitialServer ? 'player1' : state.initialServer,
+          lastScorer: 'player2',
           gameLog: [
             ...state.gameLog,
             {
@@ -224,6 +236,7 @@ export default function PlayingGame(props: PlayingGameProps) {
       return {
         ...state,
         initialServer: needsInitialServer ? 'player1' : state.initialServer,
+        lastScorer: 'player2',
         player2: {
           ...state.player2,
           score: nextScore,
@@ -472,6 +485,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         onCorrection={leftPlayer().onCorrection}
         redNumber={leftPlayer().redNumber()}
         isServing={leftPlayer().isServing}
+        showServerControl={(props.config.serverMode ?? "alternate2") !== "none"}
         matchHasNotStarted={matchHasNotStarted()}
         onChooseInitialServer={leftPlayer().onChooseInitialServer}
         isChosenAsInitialServer={leftPlayer().isChosenAsInitialServer}
@@ -493,6 +507,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         onCorrection={rightPlayer().onCorrection}
         redNumber={rightPlayer().redNumber()}
         isServing={rightPlayer().isServing}
+        showServerControl={(props.config.serverMode ?? "alternate2") !== "none"}
         matchHasNotStarted={matchHasNotStarted()}
         onChooseInitialServer={rightPlayer().onChooseInitialServer}
         isChosenAsInitialServer={rightPlayer().isChosenAsInitialServer}

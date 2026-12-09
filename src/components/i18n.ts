@@ -65,6 +65,23 @@ const translations = {
 
     // Setup
     setupYourMatch: "Setup Your Match",
+    sportPresets: "Sport Preset",
+    sportPresetsHint: "Click a sport to fill recommended rules (you can still customize any setting below).",
+    presetTableTennis: "Table Tennis",
+    presetVolleyball: "Volleyball",
+    presetBadminton: "Badminton",
+    presetBasketball: "Basketball",
+    presetFootball: "Football",
+    serverTracking: "Server Tracking",
+    serverModeAlternate2: "Alternate every 2 points (Table Tennis)",
+    serverModeLastScorer: "Last scorer serves (Volleyball / Badminton)",
+    serverModeNone: "Off (Basketball / Football)",
+    serverTrackingInfo:
+      "Choose how the serving indicator behaves, or turn it off for sports without a server.",
+    winByTwo: "Win by Two",
+    winByTwoQuestion: "Require 2-point lead to win?",
+    winByTwoInfo:
+      "When enabled, a player must lead by at least 2 points to win a game (deuce rule). Ignored when Winning Score is 0.",
     player1Name: "Player 1 Name",
     player2Name: "Player 2 Name",
     scoringKeys: "Scoring Keys",
@@ -77,7 +94,7 @@ const translations = {
     winningScore: "Winning Score",
     points: "points",
     winningScoreInfo:
-      "Minimum winning score for the game (can go higher depending on deuce rule). Default is 11.",
+      "Minimum winning score for the game. Set to 0 for unlimited free-counting (e.g. Basketball or Football). Default is 11.",
     matchLength: "Match Length",
     gamesPerMatch: "games per match",
     matchLengthInfo:
@@ -172,6 +189,23 @@ const translations = {
 
     // Setup
     setupYourMatch: "Mačo nustatymai",
+    sportPresets: "Sporto šakos šablonas",
+    sportPresetsHint: "Pasirinkite sporto šaką rekomenduojamoms taisyklėms užpildyti (visus nustatymus galite keisti žemiau).",
+    presetTableTennis: "Stalo tenisas",
+    presetVolleyball: "Tinklinis",
+    presetBadminton: "Badmintonas",
+    presetBasketball: "Krepšinis",
+    presetFootball: "Futbolas",
+    serverTracking: "Padavimo rodymas",
+    serverModeAlternate2: "Kas 2 taškus (Stalo tenisas)",
+    serverModeLastScorer: "Paduoda pelnęs tašką (Tinklinis / Badmintonas)",
+    serverModeNone: "Išjungta (Krepšinis / Futbolas)",
+    serverTrackingInfo:
+      "Pasirinkite, kaip rodomas paduodantis žaidėjas, arba išjunkite sporto šakoms be padavimo.",
+    winByTwo: "2 taškų skirtumas",
+    winByTwoQuestion: "Reikalingas 2 taškų skirtumas pergalei?",
+    winByTwoInfo:
+      "Kai įjungta, setui laimėti reikalingas bent 2 taškų pranašumas. Netaikoma, kai pergalės taškai nustatyti į 0.",
     player1Name: "1 žaidėjo vardas",
     player2Name: "2 žaidėjo vardas",
     scoringKeys: "Taškų klavišai",
@@ -184,7 +218,7 @@ const translations = {
     winningScore: "Pergalės taškai",
     points: "taškų",
     winningScoreInfo:
-      "Minimalus taškų skaičius setui laimėti (gali būti didesnis esant lygiosioms). Numatyta – 11.",
+      "Minimalus taškų skaičius setui laimėti. Nustatykite 0, jei nenorite taškų limito (pvz., krepšiniui ar futbolui). Numatyta – 11.",
     matchLength: "Mačo ilgis",
     gamesPerMatch: "setų mače",
     matchLengthInfo:
