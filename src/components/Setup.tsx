@@ -275,8 +275,9 @@ export default function Setup(props: SetupProps) {
               ["tableTennis", "presetTableTennis"],
               ["volleyball", "presetVolleyball"],
               ["badminton", "presetBadminton"],
-              ["basketball", "presetBasketball"],
-              ["football", "presetFootball"],
+              ["pickleball", "presetPickleball"],
+              ["squash", "presetSquash"],
+              ["freeCount", "presetFreeCount"],
             ] as const
           ).map(([id, labelKey]) => (
             <button

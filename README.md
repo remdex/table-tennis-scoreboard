@@ -101,6 +101,8 @@ Defaults to **Table Tennis**, with 1-click presets in **Setup → Sport Preset**
 - **Table Tennis** *(default)*: 11 pts, win by 2, best of 5, serve alternates every 2 pts (every 1 at deuce), switch sides.
 - **Volleyball**: 25 pts, win by 2, best of 5, last scorer serves (rally scoring), switch sides.
 - **Badminton**: 21 pts, win by 2, best of 3, last scorer serves, switch sides.
+- **Pickleball**: 11 pts, win by 2, best of 3, last scorer serves (rally scoring), switch sides.
+- **Squash**: 11 pts, win by 2, best of 5, last scorer serves (PAR-11), no side swap.
 - **Basketball / Football**: Unlimited points (`Winning Score = 0`), single game (hides Sets column), server tracking off, auto-scales 3-digit scores (`100+`).
 - **Custom**: Mix and match **Winning Score** (`0` = unlimited), **Win by Two**, **Match Length**, **Server Tracking** (`Alternate every 2 pts` / `Last scorer serves` / `Off`), **Switch Sides**, and **Carry Buttons**.
 

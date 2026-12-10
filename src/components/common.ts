@@ -19,8 +19,9 @@ export type SportPresetId =
   | "tableTennis"
   | "volleyball"
   | "badminton"
-  | "basketball"
-  | "football";
+  | "pickleball"
+  | "squash"
+  | "freeCount";
 
 export type SportPreset = {
   winningScore: number;
@@ -52,14 +53,21 @@ export const SPORT_PRESETS: Record<SportPresetId, SportPreset> = {
     serverMode: "lastScorer",
     switchSides: true,
   },
-  basketball: {
-    winningScore: 0,
-    winByTwo: false,
-    matchLength: 1,
-    serverMode: "none",
+  pickleball: {
+    winningScore: 11,
+    winByTwo: true,
+    matchLength: 3,
+    serverMode: "lastScorer",
+    switchSides: true,
+  },
+  squash: {
+    winningScore: 11,
+    winByTwo: true,
+    matchLength: 5,
+    serverMode: "lastScorer",
     switchSides: false,
   },
-  football: {
+  freeCount: {
     winningScore: 0,
     winByTwo: false,
     matchLength: 1,

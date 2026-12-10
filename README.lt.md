@@ -101,6 +101,8 @@ Numatytoji sporto šaka – **Stalo tenisas**, o **Nustatymai → Sporto šakos 
 - **Stalo tenisas** *(numatyta)*: iki 11 taškų, 2 taškų skirtumas, iki 5 setų, padavimas kas 2 taškus (esant lygiosioms – kas 1), pusių keitimas.
 - **Tinklinis**: iki 25 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
 - **Badmintonas**: iki 21 taško, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
+- **Piklbolas (Pickleball)**: iki 11 taškų, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
+- **Skvošas (Squash)**: iki 11 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, be pusių keitimo.
 - **Krepšinis / Futbolas**: be taškų limito (`Pergalės taškai = 0`), vienas žaidimas (be setų stulpelio), padavimo rodymas išjungtas, triženkliai rezultatai (`100+`) automatiškai sumažinami, kad tilptų ekrane.
 - **Laisvi nustatymai**: visus parametrus (**Pergalės taškai**, **2 taškų skirtumas**, **Mačo ilgis**, **Padavimo rodymas**, **Pusių keitimas**, **Mygtukų nešiojimas**) galima laisvai keisti pagal savo taisykles.
 
