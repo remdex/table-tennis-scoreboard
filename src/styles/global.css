@@ -96,3 +96,359 @@
     direction: ltr;
   }
 }
+
+/* Mobile landscape (short horizontal screens): save vertical space & maximize score digits */
+@media (orientation: landscape) and (max-height: 540px) {
+  .player-score-col {
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    justify-content: space-evenly;
+  }
+
+  .player-score-name-wrap {
+    margin-bottom: 0;
+    font-size: clamp(1rem, 5dvh, 1.75rem);
+    line-height: 1.05;
+  }
+
+  .player-score-name {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-bottom: 0.15rem;
+  }
+
+  .player-score-header-row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .player-score-row {
+    margin-left: 0;
+    margin-right: 0;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .player-score-pane {
+    width: 82%;
+  }
+
+  .player-score-no-games .player-score-pane {
+    width: 100%;
+  }
+
+  .player-games-pane {
+    width: 18%;
+  }
+
+  .player-games-pane button {
+    font-size: 0.6rem;
+    line-height: 1.1;
+    padding: 0.2rem 0.25rem;
+  }
+
+  .player-score-title {
+    font-size: clamp(0.75rem, 3.8dvh, 1.25rem);
+    line-height: 1.05;
+  }
+
+  .player-games-title {
+    font-size: clamp(0.65rem, 3.2dvh, 1rem);
+    line-height: 1.05;
+  }
+
+  .player-score-number {
+    font-size: min(84dvh, 52vw, 28rem);
+    line-height: 0.88;
+  }
+
+  .player-score-number.player-score-number-wide2digit {
+    font-size: min(84dvh, 38vw, 28rem);
+  }
+
+  .player-score-no-games .player-score-number {
+    font-size: min(84dvh, 60vw, 28rem);
+  }
+
+  .player-score-no-games .player-score-number.player-score-number-wide2digit {
+    font-size: min(84dvh, 46vw, 28rem);
+  }
+
+  .player-score-number.player-score-number-3digit {
+    font-size: min(64dvh, 26vw, 18rem);
+    line-height: 0.9;
+  }
+
+  .player-games-number {
+    font-size: min(36dvh, 15.6vw, 10.2rem);
+    line-height: 0.9;
+  }
+
+  .player-score-action {
+    margin-top: 0;
+    font-size: 0.8rem;
+  }
+
+  .player-score-with-buttons .player-score-number {
+    font-size: min(64dvh, 42vw, 20rem);
+  }
+
+  .player-score-with-buttons .player-score-number.player-score-number-wide2digit {
+    font-size: min(64dvh, 34vw, 20rem);
+  }
+
+  .player-score-with-buttons .player-score-number.player-score-number-3digit {
+    font-size: min(48dvh, 22vw, 14rem);
+  }
+
+  /* Maximum digit size when Score/Games titles are hidden */
+  .player-score-no-titles .player-score-name-wrap {
+    font-size: clamp(0.95rem, 4.6dvh, 1.6rem);
+  }
+
+  .player-score-no-titles .player-score-number {
+    font-size: min(91dvh, 54vw, 32rem);
+    line-height: 0.85;
+  }
+
+  .player-score-no-titles .player-score-number.player-score-number-wide2digit {
+    font-size: min(91dvh, 38vw, 32rem);
+  }
+
+  .player-score-no-titles.player-score-no-games .player-score-number {
+    font-size: min(91dvh, 64vw, 32rem);
+  }
+
+  .player-score-no-titles.player-score-no-games .player-score-number.player-score-number-wide2digit {
+    font-size: min(91dvh, 47vw, 32rem);
+  }
+
+  .player-score-no-titles .player-score-number.player-score-number-3digit {
+    font-size: min(72dvh, 27vw, 20rem);
+    line-height: 0.9;
+  }
+
+  .player-score-no-titles .player-games-number {
+    font-size: min(40.8dvh, 16.2vw, 11.4rem);
+    line-height: 0.9;
+  }
+
+  .player-score-no-titles.player-score-with-buttons .player-score-number {
+    font-size: min(74dvh, 46vw, 23rem);
+  }
+
+  .player-score-no-titles.player-score-with-buttons .player-score-number.player-score-number-wide2digit {
+    font-size: min(74dvh, 36vw, 23rem);
+  }
+}
+
+/* Tablet & Desktop landscape (height > 540px): use full width & maximize score digits */
+@media (orientation: landscape) and (min-height: 541px) {
+  #main-content > div {
+    max-width: none;
+  }
+
+  .player-score-col {
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    justify-content: space-evenly;
+  }
+
+  .player-score-name-wrap {
+    margin-bottom: 0;
+    font-size: clamp(2.5rem, 7.5dvh, 6.5rem);
+    line-height: 1.1;
+  }
+
+  .player-score-name {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .player-score-header-row {
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+  }
+
+  .player-score-row {
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .player-score-pane {
+    width: 80%;
+  }
+
+  .player-score-no-games .player-score-pane {
+    width: 100%;
+  }
+
+  .player-games-pane {
+    width: 20%;
+  }
+
+  .player-score-title {
+    font-size: clamp(1.25rem, 4dvh, 3.5rem);
+    line-height: 1.1;
+  }
+
+  .player-games-title {
+    font-size: clamp(1rem, 3.2dvh, 2.5rem);
+    line-height: 1.1;
+  }
+
+  .player-score-number {
+    font-size: min(74dvh, 48vw);
+    line-height: 0.88;
+  }
+
+  .player-score-number.player-score-number-wide2digit {
+    font-size: min(74dvh, 36vw);
+  }
+
+  .player-score-no-games .player-score-number {
+    font-size: min(74dvh, 56vw);
+  }
+
+  .player-score-no-games .player-score-number.player-score-number-wide2digit {
+    font-size: min(74dvh, 44vw);
+  }
+
+  .player-score-number.player-score-number-3digit {
+    font-size: min(58dvh, 25vw);
+    line-height: 0.9;
+  }
+
+  .player-games-number {
+    font-size: min(31.2dvh, 15.6vw);
+    line-height: 0.9;
+  }
+
+  .player-score-with-buttons .player-score-number {
+    font-size: min(60dvh, 42vw);
+  }
+
+  .player-score-with-buttons .player-score-number.player-score-number-wide2digit {
+    font-size: min(60dvh, 34vw);
+  }
+
+  /* Larger digits when Score/Games titles are hidden */
+  .player-score-no-titles .player-score-name-wrap {
+    font-size: clamp(2.25rem, 7dvh, 6rem);
+  }
+
+  .player-score-no-titles .player-score-number {
+    font-size: min(82dvh, 50vw);
+    line-height: 0.85;
+  }
+
+  .player-score-no-titles .player-score-number.player-score-number-wide2digit {
+    font-size: min(82dvh, 36vw);
+  }
+
+  .player-score-no-titles.player-score-no-games .player-score-number {
+    font-size: min(82dvh, 60vw);
+  }
+
+  .player-score-no-titles.player-score-no-games .player-score-number.player-score-number-wide2digit {
+    font-size: min(82dvh, 45vw);
+  }
+
+  .player-score-no-titles .player-score-number.player-score-number-3digit {
+    font-size: min(66dvh, 26vw);
+    line-height: 0.9;
+  }
+
+  .player-score-no-titles .player-games-number {
+    font-size: min(36dvh, 16.8vw);
+    line-height: 0.9;
+  }
+
+  .player-score-no-titles.player-score-with-buttons .player-score-number {
+    font-size: min(68dvh, 44vw);
+  }
+
+  .player-score-no-titles.player-score-with-buttons .player-score-number.player-score-number-wide2digit {
+    font-size: min(68dvh, 35vw);
+  }
+}
+
+/* Tablet landscape: larger games digit */
+@media (orientation: landscape) and (min-height: 541px) and (max-width: 1400px) {
+  .player-games-number {
+    font-size: min(41.2dvh, 20.6vw);
+  }
+
+  .player-score-no-titles .player-games-number {
+    font-size: min(47.5dvh, 22.2vw);
+  }
+}
+
+/* Tablet portrait (e.g. iPad Mini/Air/Pro portrait): prevent md: score/games collision */
+@media (orientation: portrait) and (min-width: 600px) {
+  .player-score-col {
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    justify-content: space-evenly;
+  }
+
+  .player-score-name-wrap {
+    margin-bottom: 0;
+    font-size: clamp(3rem, 5.5dvh, 5.5rem);
+    line-height: 1.1;
+  }
+
+  .player-score-header-row {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+
+  .player-score-row {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    align-items: center;
+  }
+
+  .player-score-pane {
+    width: 78%;
+  }
+
+  .player-score-no-games .player-score-pane {
+    width: 100%;
+  }
+
+  .player-games-pane {
+    width: 22%;
+  }
+
+  .player-score-number {
+    font-size: min(46dvh, 48vw, 32rem);
+    line-height: 0.9;
+  }
+
+  .player-score-number.player-score-number-wide2digit {
+    font-size: min(46dvh, 35vw, 32rem);
+  }
+
+  .player-score-number.player-score-number-3digit {
+    font-size: min(36dvh, 24vw, 20rem);
+    line-height: 0.9;
+  }
+
+  .player-games-number {
+    font-size: min(31.7dvh, 22.2vw, 17.4rem);
+    line-height: 0.9;
+  }
+}

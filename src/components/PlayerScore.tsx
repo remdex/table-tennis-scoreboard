@@ -8,6 +8,7 @@ interface PlayerScoreProps {
   showBorder: boolean;
   showGames: boolean;
   showScoreButtons: boolean;
+  showScoreTitles: boolean;
   name: string;
   reverse: boolean;
   score: number;
@@ -23,6 +24,8 @@ interface PlayerScoreProps {
   isChosenAsInitialServer: boolean;
   onSwapSides?: Function;
   buttonLabel: string;
+  borderColor?: string;
+  serveColor?: string;
 }
 
 export default function PlayerScore(props: PlayerScoreProps) {
@@ -88,46 +91,77 @@ export default function PlayerScore(props: PlayerScoreProps) {
     }
   };
 
+  const borderStyle = () =>
+    props.mode === GameMode.Game && props.borderColor
+      ? { "border-color": props.borderColor }
+      : undefined;
+
+  const nameStyle = () => {
+    const s: Record<string, string> = {};
+    if (props.mode === GameMode.Game && props.borderColor) {
+      s["border-color"] = props.borderColor;
+    }
+    if (props.isServing && props.serveColor) {
+      s.color = props.serveColor;
+    }
+    return Object.keys(s).length > 0 ? s : undefined;
+  };
+
   return (
     <div
       classList={{
-        "ltr flex flex-col font-sports tracking-wider mt-20 pb-8": true,
+        "player-score-col ltr flex flex-col font-sports tracking-wider mt-20 pb-8": true,
+        "player-score-no-titles": !props.showScoreTitles,
+        "player-score-no-games": !props.showGames,
+        "player-score-with-buttons": props.showScoreButtons,
         "border-r-2 border-black": props.showBorder,
       }}
+      style={props.showBorder ? borderStyle() : undefined}
     >
-      <div class="mb-8 w-full text-3xl font-medium tracking-wider text-center md:text-5xl xl:text-7xl">
-        <span
-          class="px-8 pb-2 w-auto border-b-4 border-black relative"
-          data-testid={`${props.testid}-name`}
-        >
-          {props.name}
-          
-        </span>
-      </div>
-      <div classList={{ "flex mx-4": true, "flex-row-reverse": props.reverse }}>
+      <div classList={{ "player-score-header-row flex mx-4": true, "flex-row-reverse": props.reverse }}>
         <div
-          class="flex-col items-center font-medium text-center"
+          class="player-score-pane player-score-name-wrap mb-8 text-3xl font-medium tracking-wider text-center md:text-5xl xl:text-7xl"
           classList={{
             "w-3/5": props.showGames,
             "w-full": !props.showGames,
           }}
         >
-          <div
-            class="text-2xl md:text-5xl transition-colors duration-200"
+          <span
+            class="player-score-name px-8 pb-2 w-auto border-b-4 border-black relative transition-colors duration-200"
             classList={{
-              "text-yellow-400": props.isServing,
-              "text-white": !props.isServing,
+              "text-yellow-400": props.isServing && !props.serveColor,
             }}
-            data-testid={`${props.testid}-score-title`}
+            style={nameStyle()}
+            data-testid={`${props.testid}-name`}
             data-serving={props.isServing ? "true" : "false"}
           >
-            {t(props.lang, "score")}
-          </div>
+            {props.name}
+          </span>
+        </div>
+        {props.showGames && <div class="player-games-pane w-2/5" aria-hidden="true" />}
+      </div>
+      <div classList={{ "player-score-row flex mx-4": true, "flex-row-reverse": props.reverse }}>
+        <div
+          class="player-score-pane flex-col items-center font-medium text-center"
+          classList={{
+            "w-3/5": props.showGames,
+            "w-full": !props.showGames,
+          }}
+        >
+          {props.showScoreTitles && (
+            <div
+              class="player-score-title text-2xl md:text-5xl transition-colors duration-200"
+              data-testid={`${props.testid}-score-title`}
+            >
+              {t(props.lang, "score")}
+            </div>
+          )}
           <div
-            class="leading-none font-seven transition-all duration-200 ease-out cursor-pointer select-none"
+            class="player-score-number leading-none font-seven transition-all duration-200 ease-out cursor-pointer select-none"
             classList={{
               "text-[15rem] md:text-[28rem]": props.score < 100,
-              "text-[9rem] md:text-[18rem]": props.score >= 100,
+              "player-score-number-wide2digit": props.score >= 20 && props.score < 100,
+              "player-score-number-3digit text-[9rem] md:text-[18rem]": props.score >= 100,
             }}
             onClick={handleScoreNumberClick}
             data-testid={`${props.testid}-score`}
@@ -137,7 +171,6 @@ export default function PlayerScore(props: PlayerScoreProps) {
               classList={{
                 "score-bounce": isAnimating(),
                 "text-rose-400 score-glow-correction": props.redNumber,
-                "text-white": !props.redNumber && !isAnimating(),
                 "text-green-400 score-glow-increase": !props.redNumber && isAnimating() && scoreChange() === 'increase',
                 "text-yellow-400 score-glow-decrease": !props.redNumber && isAnimating() && scoreChange() === 'decrease',
               }}
@@ -176,19 +209,21 @@ export default function PlayerScore(props: PlayerScoreProps) {
           )}
         </div>
         {props.showGames && (
-          <div class="flex-col items-center w-2/5 text-center">
-            <div class="text-xl font-medium tracking-wider md:text-3xl">
-              {t(props.lang, "games")}
-            </div>
+          <div class="player-games-pane flex-col items-center w-2/5 text-center">
+            {props.showScoreTitles && (
+              <div class="player-games-title text-xl font-medium tracking-wider md:text-3xl">
+                {t(props.lang, "games")}
+              </div>
+            )}
             <div
-              class="text-9xl leading-none md:text-[16rem] font-seven"
+              class="player-games-number text-[9.6rem] leading-none md:text-[19.2rem] font-seven"
               data-testid={`${props.testid}-games`}
             >
               <span
                 class="inline-block transition-all duration-300 ease-out"
                 classList={{
                   "scale-125 text-green-400 games-glow": gamesAnimating(),
-                  "scale-100 text-white": !gamesAnimating(),
+                  "scale-100": !gamesAnimating(),
                 }}
               >
                 {props.games}
@@ -228,7 +263,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
         )}
       </div>
       {props.showScoreButtons && props.mode === GameMode.Game && (
-        <div class="flex col-span-full col-start-1 justify-center mt-8 text-lg font-medium tracking-wider md:text-2xl">
+        <div class="player-score-action flex col-span-full col-start-1 justify-center mt-8 text-lg font-medium tracking-wider md:text-2xl">
           <button
             class="py-2 px-4 mx-4 text-black uppercase bg-white border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 font-sports border-t border-l selectable transition-transform duration-150 ease-out"
             classList={{
@@ -243,7 +278,7 @@ export default function PlayerScore(props: PlayerScoreProps) {
         </div>
       )}
       {props.showScoreButtons && props.mode === GameMode.Correction && (
-        <div class="flex col-span-full col-start-1 justify-center mt-8 text-2xl font-medium tracking-wider">
+        <div class="player-score-action flex col-span-full col-start-1 justify-center mt-8 text-2xl font-medium tracking-wider">
           <button
             class="py-2 px-4 mx-4 text-black uppercase bg-white border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 border-t border-l font-sports selectable transition-transform duration-150 ease-out"
             classList={{

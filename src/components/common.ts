@@ -90,9 +90,14 @@ export type GameConfig = {
   player2CorrectionKey: string;
   autoRestart: boolean;
   showScoreButtons: boolean;
+  showScoreTitles: boolean;
   backlogUrl?: string;
   backlogPollIntervalMs: number;
   language: Language;
+  bgColor: string;
+  textColor: string;
+  borderColor: string;
+  serveColor: string;
 };
 
 export type Player = {
@@ -146,6 +151,7 @@ export const defaultGameConfig: GameConfig = {
   carryButtons: false,
   autoRestart: true,
   showScoreButtons: false,
+  showScoreTitles: true,
   player1Key: "ArrowLeft",
   player2Key: "ArrowRight",
   scoreCorrectionKey: "Tab",
@@ -154,4 +160,8 @@ export const defaultGameConfig: GameConfig = {
   backlogUrl: predefinedBacklogUrl,
   backlogPollIntervalMs: 500,
   language: defaultLanguage,
+  bgColor: "#374151",
+  textColor: "#ffffff",
+  borderColor: "#000000",
+  serveColor: "#facc15",
 };

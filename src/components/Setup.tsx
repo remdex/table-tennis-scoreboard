@@ -2,6 +2,7 @@ import { createSignal, createEffect, type Setter } from "solid-js";
 import {
   GameMode,
   SPORT_PRESETS,
+  defaultGameConfig,
   type GameConfig,
   type MatchState,
   type ServerMode,
@@ -61,6 +62,25 @@ export default function Setup(props: SetupProps) {
   const [switchSidesVal, setSwitchSidesVal] = createSignal(
     props.config.switchSides,
   );
+  const [bgColorVal, setBgColorVal] = createSignal(
+    props.config.bgColor || defaultGameConfig.bgColor,
+  );
+  const [textColorVal, setTextColorVal] = createSignal(
+    props.config.textColor || defaultGameConfig.textColor,
+  );
+  const [borderColorVal, setBorderColorVal] = createSignal(
+    props.config.borderColor || defaultGameConfig.borderColor,
+  );
+  const [serveColorVal, setServeColorVal] = createSignal(
+    props.config.serveColor || defaultGameConfig.serveColor,
+  );
+
+  const resetColors = () => {
+    setBgColorVal(defaultGameConfig.bgColor);
+    setTextColorVal(defaultGameConfig.textColor);
+    setBorderColorVal(defaultGameConfig.borderColor);
+    setServeColorVal(defaultGameConfig.serveColor);
+  };
 
   const applyPreset = (presetId: SportPresetId) => {
     const preset = SPORT_PRESETS[presetId];
@@ -183,6 +203,7 @@ export default function Setup(props: SetupProps) {
     const carryButtons = data.get("carryButtons") === "on" || false;
     const autoRestart = data.get("autoRestart") === "on" || false;
     const showScoreButtons = data.get("showScoreButtons") === "on" || false;
+    const showScoreTitles = data.get("showScoreTitles") === "on" || false;
     const backlogUrl = data.get("backlogUrl") as string || undefined;
     const parsedPollInterval = parseInt(data.get("backlogPollIntervalMs") as string, 10);
     const backlogPollIntervalMs =
@@ -190,6 +211,10 @@ export default function Setup(props: SetupProps) {
         ? parsedPollInterval
         : 500;
     const language = normalizeLanguage((data.get("language") as string) || selectedLang());
+    const bgColor = (data.get("bgColor") as string) || bgColorVal() || defaultGameConfig.bgColor;
+    const textColor = (data.get("textColor") as string) || textColorVal() || defaultGameConfig.textColor;
+    const borderColor = (data.get("borderColor") as string) || borderColorVal() || defaultGameConfig.borderColor;
+    const serveColor = (data.get("serveColor") as string) || serveColorVal() || defaultGameConfig.serveColor;
     const nextConfig = {
       matchLength,
       winningScore,
@@ -199,9 +224,14 @@ export default function Setup(props: SetupProps) {
       carryButtons,
       autoRestart,
       showScoreButtons,
+      showScoreTitles,
       backlogUrl,
       backlogPollIntervalMs,
       language,
+      bgColor,
+      textColor,
+      borderColor,
+      serveColor,
       scoreCorrectionKey: scoreCorrectionKey(),
       player1Key: player1Key(),
       player2Key: player2Key(),
@@ -609,6 +639,35 @@ export default function Setup(props: SetupProps) {
             </p>
           </details>
         </div>
+        <div class="flex flex-col">
+          <h3 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "scoreTitles")}
+          </h3>
+          <div class="flex items-center mt-4">
+            <label
+              for="showScoreTitles"
+              class="flex gap-4 items-center text-xl font-normal tracking-wider font-spots"
+            >
+              <span>{t(selectedLang(), "showScoreTitlesQuestion")}</span>
+              <input
+                type="checkbox"
+                id="showScoreTitles"
+                name="showScoreTitles"
+                class="mr-2 w-5 h-5 text-black border-2 border-black"
+                data-testid="show-score-titles-input"
+                checked={props.config.showScoreTitles ?? true}
+              />
+            </label>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "showScoreTitlesInfo")}
+            </p>
+          </details>
+        </div>
         <div class="flex-col" data-testid="advanced-config">
           <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
             {t(selectedLang(), "instantCorrectionKeys")}
@@ -640,7 +699,7 @@ export default function Setup(props: SetupProps) {
             </p>
           </details>
         </div>
-        <div class="flex flex-col" data-testid="backlog-config">
+        <div class="flex flex-col sm:col-span-2" data-testid="backlog-config">
           <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
             {t(selectedLang(), "gameFlowBacklog")}
           </h4>
@@ -689,6 +748,98 @@ export default function Setup(props: SetupProps) {
             </summary>
             <p class="font-mono">
               {t(selectedLang(), "backlogInfo")}
+            </p>
+          </details>
+        </div>
+        <div class="flex flex-col" data-testid="colors-config">
+          <h4 class="mb-2 text-2xl font-normal tracking-wider font-sports">
+            {t(selectedLang(), "colorsSection")}
+          </h4>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label class="flex flex-col gap-1 font-mono text-sm font-bold">
+              <span>{t(selectedLang(), "bgColor")}</span>
+              <input
+                type="color"
+                name="bgColor"
+                id="bgColor"
+                data-testid="bg-color-input"
+                value={bgColorVal()}
+                onInput={(e) => setBgColorVal(e.currentTarget.value)}
+                class="w-full h-10 p-1 bg-white border-2 border-black cursor-pointer"
+              />
+            </label>
+            <label class="flex flex-col gap-1 font-mono text-sm font-bold">
+              <span>{t(selectedLang(), "textColor")}</span>
+              <input
+                type="color"
+                name="textColor"
+                id="textColor"
+                data-testid="text-color-input"
+                value={textColorVal()}
+                onInput={(e) => setTextColorVal(e.currentTarget.value)}
+                class="w-full h-10 p-1 bg-white border-2 border-black cursor-pointer"
+              />
+            </label>
+            <label class="flex flex-col gap-1 font-mono text-sm font-bold">
+              <span>{t(selectedLang(), "borderColor")}</span>
+              <input
+                type="color"
+                name="borderColor"
+                id="borderColor"
+                data-testid="border-color-input"
+                value={borderColorVal()}
+                onInput={(e) => setBorderColorVal(e.currentTarget.value)}
+                class="w-full h-10 p-1 bg-white border-2 border-black cursor-pointer"
+              />
+            </label>
+            <label class="flex flex-col gap-1 font-mono text-sm font-bold">
+              <span>{t(selectedLang(), "serveColor")}</span>
+              <input
+                type="color"
+                name="serveColor"
+                id="serveColor"
+                data-testid="serve-color-input"
+                value={serveColorVal()}
+                onInput={(e) => setServeColorVal(e.currentTarget.value)}
+                class="w-full h-10 p-1 bg-white border-2 border-black cursor-pointer"
+              />
+            </label>
+          </div>
+          <div
+            class="mt-3 p-3 flex items-center justify-around font-sports text-xl border-2"
+            style={{
+              "background-color": bgColorVal(),
+              color: textColorVal(),
+              "border-color": borderColorVal(),
+            }}
+          >
+            <span
+              class="px-3 pb-1 border-b-4"
+              style={{ "border-color": borderColorVal(), color: serveColorVal() }}
+            >
+              P1 · 11
+            </span>
+            <span class="h-8 border-r-2" style={{ "border-color": borderColorVal() }}></span>
+            <span class="px-3 pb-1 border-b-4" style={{ "border-color": borderColorVal() }}>
+              P2 · 9
+            </span>
+          </div>
+          <div class="mt-3">
+            <button
+              type="button"
+              onClick={resetColors}
+              data-testid="reset-colors-button"
+              class="py-1.5 px-4 font-mono text-sm font-bold text-black uppercase bg-white border-t border-l border-r-4 border-b-4 border-black active:border-r-0 active:border-b-0 active:border-t-4 active:border-l-4 selectable cursor-pointer"
+            >
+              {t(selectedLang(), "resetColors")}
+            </button>
+          </div>
+          <details class="mt-2">
+            <summary class="font-bold font-mono cursor-pointer">
+              {t(selectedLang(), "moreInfo")}
+            </summary>
+            <p class="font-mono">
+              {t(selectedLang(), "colorsInfo")}
             </p>
           </details>
         </div>

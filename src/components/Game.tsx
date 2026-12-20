@@ -14,6 +14,7 @@ import Setup from "./Setup";
 import Menu from "./Menu";
 import { defaultLanguage, normalizeLanguage, t, type Language } from "./i18n";
 import { soundService } from "./SoundService";
+import { BacklogService } from "./BacklogService";
 
 // TODO: make option to download match data
 // TODO: load initial config from localStorage
@@ -43,6 +44,16 @@ export default function Game() {
   const [config, setConfig] = createStore<GameConfig>({
     ...defaultGameConfig,
   });
+
+  let backlogService: BacklogService | null = null;
+  let switchSidesTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearSwitchSidesTimer = () => {
+    if (switchSidesTimer) {
+      clearTimeout(switchSidesTimer);
+      switchSidesTimer = undefined;
+    }
+  };
 
   createEffect(() => {
     soundService.setLanguage(config.language);
@@ -112,6 +123,7 @@ export default function Game() {
   });
 
   const newGame = () => {
+    clearSwitchSidesTimer();
     setMatchState((state) => ({
       ...state,
       swapped: config.switchSides ? !state.swapped : state.swapped,
@@ -127,7 +139,8 @@ export default function Game() {
     }));
     if (config.switchSides && !config.autoRestart) {
       setMode(GameMode.SwitchingSides);
-      setTimeout(() => {
+      switchSidesTimer = setTimeout(() => {
+        switchSidesTimer = undefined;
         setMode(GameMode.Game);
       }, 3000);
     } else {
@@ -135,6 +148,7 @@ export default function Game() {
     }
   };
   const newMatch = () => {
+    clearSwitchSidesTimer();
     // Swap sides before new match if switchSides is enabled
     if (config.switchSides) {
       setMatchState((state) => ({
@@ -176,6 +190,7 @@ export default function Game() {
   };
 
   const resetMatch = () => {
+    clearSwitchSidesTimer();
     setMatchState((state) => ({
       player1: {
         name: state.player1.name,
@@ -195,6 +210,356 @@ export default function Game() {
     setMode(GameMode.Game);
   };
 
+  const undoLastWin = () => {
+    clearSwitchSidesTimer();
+    const currentMode = mode();
+
+    if (currentMode === GameMode.GameOver || currentMode === GameMode.MatchOver) {
+      soundService.playCorrectionSound();
+      setMatchState((state) => {
+        const p1Won = state.player1.score > state.player2.score;
+        return {
+          ...state,
+          gameLog: state.gameLog.slice(0, -1),
+          player1: {
+            ...state.player1,
+            score: p1Won ? Math.max(0, state.player1.score - 1) : state.player1.score,
+            games: p1Won ? Math.max(0, state.player1.games - 1) : state.player1.games,
+          },
+          player2: {
+            ...state.player2,
+            score: !p1Won ? Math.max(0, state.player2.score - 1) : state.player2.score,
+            games: !p1Won ? Math.max(0, state.player2.games - 1) : state.player2.games,
+          },
+        };
+      });
+      setMode(GameMode.Game);
+      return true;
+    }
+
+    if (
+      (currentMode === GameMode.SwitchingSides ||
+        (currentMode === GameMode.Game &&
+          matchState.player1.score === 0 &&
+          matchState.player2.score === 0)) &&
+      matchState.gameLog.length > 0
+    ) {
+      soundService.playCorrectionSound();
+      setMatchState((state) => {
+        const lastGame = state.gameLog[state.gameLog.length - 1];
+        if (!lastGame) return state;
+        const p1Won = lastGame.player1Score > lastGame.player2Score;
+        return {
+          ...state,
+          swapped: config.switchSides ? !state.swapped : state.swapped,
+          gameLog: state.gameLog.slice(0, -1),
+          player1: {
+            ...state.player1,
+            score: p1Won ? Math.max(0, lastGame.player1Score - 1) : lastGame.player1Score,
+            games: p1Won ? Math.max(0, state.player1.games - 1) : state.player1.games,
+          },
+          player2: {
+            ...state.player2,
+            score: !p1Won ? Math.max(0, lastGame.player2Score - 1) : lastGame.player2Score,
+            games: !p1Won ? Math.max(0, state.player2.games - 1) : state.player2.games,
+          },
+          lastScorer: undefined,
+        };
+      });
+      setMode(GameMode.Game);
+      return true;
+    }
+
+    return false;
+  };
+
+  const player1Scored = () => {
+    setMatchState((state) => {
+      const nextScore = state.player1.score + 1;
+
+      if (matchState.swapped) {
+        soundService.playScoreSound(state.player2.score, nextScore);
+      } else {
+        soundService.playScoreSound(nextScore, state.player2.score);
+      }
+
+      const needsInitialServer = !state.initialServer &&
+        state.player1.score === 0 && state.player2.score === 0 &&
+        state.player1.games === 0 && state.player2.games === 0;
+
+      if (
+        config.winningScore > 0 &&
+        nextScore >= config.winningScore &&
+        (!config.winByTwo || nextScore > state.player2.score + 1)
+      ) {
+        const nextGames = state.player1.games + 1;
+        if (nextGames > config.matchLength / 2) {
+          setMode(GameMode.MatchOver);
+        } else {
+          setMode(GameMode.GameOver);
+        }
+        setTimeout(() => soundService.playWinSound("player1"), 100);
+        return {
+          ...state,
+          initialServer: needsInitialServer ? "player1" : state.initialServer,
+          lastScorer: "player1",
+          gameLog: [
+            ...state.gameLog,
+            {
+              winner: state.player1,
+              player1Score: nextScore,
+              player2Score: state.player2.score,
+            },
+          ],
+          player1: {
+            ...state.player1,
+            games: nextGames,
+            score: nextScore,
+          },
+        };
+      }
+      return {
+        ...state,
+        initialServer: needsInitialServer ? "player1" : state.initialServer,
+        lastScorer: "player1",
+        player1: {
+          ...state.player1,
+          score: nextScore,
+        },
+      };
+    });
+  };
+
+  const player2Scored = () => {
+    setMatchState((state) => {
+      const nextScore = state.player2.score + 1;
+
+      if (matchState.swapped) {
+        soundService.playScoreSound(nextScore, state.player1.score);
+      } else {
+        soundService.playScoreSound(state.player1.score, nextScore);
+      }
+
+      const needsInitialServer = !state.initialServer &&
+        state.player1.score === 0 && state.player2.score === 0 &&
+        state.player1.games === 0 && state.player2.games === 0;
+
+      if (
+        config.winningScore > 0 &&
+        nextScore >= config.winningScore &&
+        (!config.winByTwo || nextScore > state.player1.score + 1)
+      ) {
+        const nextGames = state.player2.games + 1;
+        if (nextGames > config.matchLength / 2) {
+          setMode(GameMode.MatchOver);
+        } else {
+          setMode(GameMode.GameOver);
+        }
+        setTimeout(() => soundService.playWinSound("player2"), 100);
+        return {
+          ...state,
+          initialServer: needsInitialServer ? "player1" : state.initialServer,
+          lastScorer: "player2",
+          gameLog: [
+            ...state.gameLog,
+            {
+              winner: state.player2,
+              player1Score: state.player1.score,
+              player2Score: nextScore,
+            },
+          ],
+          player2: {
+            ...state.player2,
+            games: nextGames,
+            score: nextScore,
+          },
+        };
+      }
+      return {
+        ...state,
+        initialServer: needsInitialServer ? "player1" : state.initialServer,
+        lastScorer: "player2",
+        player2: {
+          ...state.player2,
+          score: nextScore,
+        },
+      };
+    });
+  };
+
+  const player1Correction = () => {
+    if (matchState.player1.score === 0 && matchState.player2.score === 0 && matchState.gameLog.length > 0) {
+      undoLastWin();
+      return;
+    }
+    soundService.playCorrectionSound();
+    setMatchState((state) => {
+      const nextScore = state.player1.score - 1;
+      if (nextScore < 0) {
+        return state;
+      }
+      return {
+        ...state,
+        player1: {
+          ...state.player1,
+          score: nextScore,
+        },
+      };
+    });
+  };
+
+  const player2Correction = () => {
+    if (matchState.player1.score === 0 && matchState.player2.score === 0 && matchState.gameLog.length > 0) {
+      undoLastWin();
+      return;
+    }
+    soundService.playCorrectionSound();
+    setMatchState((state) => {
+      const nextScore = state.player2.score - 1;
+      if (nextScore < 0) {
+        return state;
+      }
+      return {
+        ...state,
+        player2: {
+          ...state.player2,
+          score: nextScore,
+        },
+      };
+    });
+  };
+
+  const backlogButton1Scored = () => {
+    const currentMode = mode();
+    if (currentMode === GameMode.Setup) return;
+    if (currentMode === GameMode.GameOver) {
+      newGame();
+      return;
+    }
+    if (currentMode === GameMode.MatchOver) {
+      newMatch();
+      return;
+    }
+    if (currentMode === GameMode.SwitchingSides || currentMode === GameMode.SwitchingSidesBeforeMatch) {
+      clearSwitchSidesTimer();
+      setMode(GameMode.Game);
+      return;
+    }
+    if (!config.carryButtons && matchState.swapped) {
+      player2Scored();
+    } else {
+      player1Scored();
+    }
+  };
+
+  const backlogButton2Scored = () => {
+    const currentMode = mode();
+    if (currentMode === GameMode.Setup) return;
+    if (currentMode === GameMode.GameOver) {
+      newGame();
+      return;
+    }
+    if (currentMode === GameMode.MatchOver) {
+      newMatch();
+      return;
+    }
+    if (currentMode === GameMode.SwitchingSides || currentMode === GameMode.SwitchingSidesBeforeMatch) {
+      clearSwitchSidesTimer();
+      setMode(GameMode.Game);
+      return;
+    }
+    if (!config.carryButtons && matchState.swapped) {
+      player1Scored();
+    } else {
+      player2Scored();
+    }
+  };
+
+  const backlogButton1Correction = () => {
+    const currentMode = mode();
+    if (currentMode === GameMode.Setup) return;
+    if (
+      currentMode === GameMode.GameOver ||
+      currentMode === GameMode.MatchOver ||
+      currentMode === GameMode.SwitchingSides
+    ) {
+      undoLastWin();
+      return;
+    }
+    if (!config.carryButtons && matchState.swapped) {
+      player2Correction();
+    } else {
+      player1Correction();
+    }
+  };
+
+  const backlogButton2Correction = () => {
+    const currentMode = mode();
+    if (currentMode === GameMode.Setup) return;
+    if (
+      currentMode === GameMode.GameOver ||
+      currentMode === GameMode.MatchOver ||
+      currentMode === GameMode.SwitchingSides
+    ) {
+      undoLastWin();
+      return;
+    }
+    if (!config.carryButtons && matchState.swapped) {
+      player1Correction();
+    } else {
+      player2Correction();
+    }
+  };
+
+  const backlogRestart = () => {
+    const currentMode = mode();
+    if (currentMode === GameMode.Setup) return;
+    if (currentMode === GameMode.MatchOver) {
+      newMatch();
+    } else {
+      newGame();
+    }
+  };
+
+  createEffect(() => {
+    const url = config.backlogUrl;
+    const pollIntervalMs = config.backlogPollIntervalMs ?? 500;
+    const active = mode() !== GameMode.Setup;
+
+    if (url && active) {
+      if (backlogService) {
+        backlogService.updateUrl(url);
+        backlogService.updatePollInterval(pollIntervalMs);
+      } else {
+        backlogService = new BacklogService(
+          url,
+          setMatchState,
+          setMode,
+          backlogButton1Scored,
+          backlogButton2Scored,
+          backlogButton1Correction,
+          backlogButton2Correction,
+          backlogRestart,
+          pollIntervalMs
+        );
+        backlogService.start();
+        console.log("Started backlog service for:", url);
+      }
+    } else if (backlogService) {
+      backlogService.stop();
+      backlogService = null;
+      console.log("Stopped backlog service");
+    }
+  });
+
+  onCleanup(() => {
+    clearSwitchSidesTimer();
+    if (backlogService) {
+      backlogService.stop();
+      backlogService = null;
+    }
+  });
+
   return (
     <div
       classList={{
@@ -208,9 +573,21 @@ export default function Game() {
           mode() === GameMode.SwitchingSidesBeforeMatch,
         "bg-yellow-500": mode() === GameMode.Setup,
       }}
+      style={
+        mode() === GameMode.Game
+          ? { "background-color": config.bgColor }
+          : undefined
+      }
       id="main-content"
     >
-      <div class="mx-auto max-w-5xl min-h-screen text-white xl:max-w-none">
+      <div
+        class="mx-auto max-w-5xl min-h-screen text-white xl:max-w-none"
+        style={
+          mode() === GameMode.Game
+            ? { color: config.textColor }
+            : undefined
+        }
+      >
         <Switch fallback={<div>Not Implemented</div>}>
           <Match
             when={mode() === GameMode.Game || mode() === GameMode.Correction}
@@ -221,12 +598,15 @@ export default function Game() {
               setMatchState={setMatchState}
               config={config}
               matchState={matchState}
-              newGame={newGame}
+              onPlayer1Scored={player1Scored}
+              onPlayer2Scored={player2Scored}
+              onPlayer1Correction={player1Correction}
+              onPlayer2Correction={player2Correction}
               onSwapSides={() => setMatchState((state) => ({ ...state, swapped: !state.swapped }))}
             />
           </Match>
           <Match when={mode() === GameMode.GameOver}>
-            <GameOver matchState={matchState} config={config} newGame={newGame} />
+            <GameOver matchState={matchState} config={config} newGame={newGame} onUndo={undoLastWin} />
           </Match>
           <Match when={mode() === GameMode.SwitchingSides}>
             <SwitchingSides setMode={setMode} isBeforeMatch={false} setMatchState={setMatchState} config={config} />
@@ -235,7 +615,7 @@ export default function Game() {
             <SwitchingSides setMode={setMode} isBeforeMatch={true} setMatchState={setMatchState} config={config} />
           </Match>
           <Match when={mode() === GameMode.MatchOver}>
-            <MatchOver newMatch={newMatch} matchState={matchState} config={config} />
+            <MatchOver newMatch={newMatch} matchState={matchState} config={config} onUndo={undoLastWin} />
           </Match>
           <Match when={mode() === GameMode.Setup}>
             <Setup

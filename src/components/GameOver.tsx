@@ -6,6 +6,7 @@ interface GameOverProps {
   matchState: MatchState;
   config: GameConfig;
   newGame: Function;
+  onUndo?: () => void;
 }
 export default function GameOver(props: GameOverProps) {
   const [countdown, setCountdown] = createSignal(5);
@@ -34,8 +35,23 @@ export default function GameOver(props: GameOverProps) {
     props.newGame();
   };
 
+  const undoWin = () => {
+    if (autoRestartTimer) clearTimeout(autoRestartTimer);
+    if (countdownInterval) clearInterval(countdownInterval);
+    props.onUndo?.();
+  };
+
   const handleKeyUp = (ev: KeyboardEvent) => {
     ev.preventDefault();
+    if (
+      props.onUndo &&
+      (ev.key === props.config.player1CorrectionKey ||
+        ev.key === props.config.player2CorrectionKey ||
+        ev.key === props.config.scoreCorrectionKey)
+    ) {
+      undoWin();
+      return;
+    }
     startNewGame();
   };
 
@@ -111,9 +127,18 @@ export default function GameOver(props: GameOverProps) {
           </h6>
         </section>
       </Show>
-      <section class="mx-auto mt-2 px-8 flex justify-center">
+      <section class="mx-auto mt-2 px-8 flex flex-wrap justify-center gap-4">
+        <Show when={props.onUndo}>
+          <button
+            class="font-mono text-2xl uppercase bg-yellow-400 text-black border-t-0 border-l-0 border-b-4 border-r-4 border-black px-8 py-2 font-bold active:border-b-0 active:border-r-0 active:border-t-4 active:border-l-4 selectable cursor-pointer"
+            onClick={undoWin}
+            data-testid="undo-win-button"
+          >
+            {t(props.config.language, "undoLastPoint")}
+          </button>
+        </Show>
         <button
-          class="font-mono text-2xl uppercase bg-white text-black border-t-0 border-l-0 border-b-4 border-r-4 border-black px-8 py-2 font-bold active:border-b-0 active:border-r-0 active:border-t-4 active:border-l-4 selectable"
+          class="font-mono text-2xl uppercase bg-white text-black border-t-0 border-l-0 border-b-4 border-r-4 border-black px-8 py-2 font-bold active:border-b-0 active:border-r-0 active:border-t-4 active:border-l-4 selectable cursor-pointer"
           onClick={startNewGame}
           data-testid="new-game-button"
         >

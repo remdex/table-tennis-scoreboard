@@ -46,6 +46,7 @@ const translations = {
     pressAnyKeyNewGame:
       "Press any key or click the button below to start a new game",
     newGame: "New Game",
+    undoLastPoint: "Undo Last Point",
 
     // MatchOver
     winsTheMatch: "Wins the Match",
@@ -116,6 +117,10 @@ const translations = {
     showScoreButtonsQuestion: "Show Score Buttons?",
     showScoreButtonsInfo:
       "Show or hide the score buttons below each score. You can always click the score number itself to add or subtract points.",
+    scoreTitles: "Score & Games Titles",
+    showScoreTitlesQuestion: "Show Score & Games titles?",
+    showScoreTitlesInfo:
+      "Show or hide the 'Score' and 'Games' headings above the numbers. The active server is always highlighted on the player's name.",
     instantCorrectionKeys: "Instant Correction Keys",
     player1Correction: "Player 1 Correction",
     player2Correction: "Player 2 Correction",
@@ -130,6 +135,14 @@ const translations = {
       "Tip: add your own unique hash to the URL (e.g. https://tt.qu.lt/payload.php?hash=YOUR_HASH) so your events stay separate from other users. Generate a long random value (1–64 chars: A–Z, a–z, 0–9, _ or -), e.g. with `openssl rand -hex 8`, and use the same hash in your buttons/sender. Anyone who knows the hash can send events to your scoreboard, so keep it private.",
     done: "Done",
     cancel: "Cancel",
+    colorsSection: "Colors",
+    bgColor: "Background Color",
+    textColor: "Text Color",
+    borderColor: "Main Borders Color",
+    serveColor: "Server Color",
+    resetColors: "Reset Colors",
+    colorsInfo:
+      "Customize the scoreboard background, text, and main border colors in game mode.",
     recording: "Recording...",
     recordKey: "Record Key",
   },
@@ -170,6 +183,7 @@ const translations = {
     pressAnyKeyNewGame:
       "Paspauskite bet kurį klavišą arba mygtuką žemiau naujam setui pradėti",
     newGame: "Naujas setas",
+    undoLastPoint: "Atšaukti paskutinį tašką",
 
     // MatchOver
     winsTheMatch: "Laimėjo mačą",
@@ -241,6 +255,10 @@ const translations = {
     showScoreButtonsQuestion: "Rodyti taškų mygtukus?",
     showScoreButtonsInfo:
       "Rodyti arba slėpti taškų mygtukus po rezultatu. Taškus visada galite pridėti arba atimti paspaudę ant paties skaičiaus.",
+    scoreTitles: "Taškų ir setų antraštės",
+    showScoreTitlesQuestion: "Rodyti „Taškai“ ir „Setai“ antraštes?",
+    showScoreTitlesInfo:
+      "Rodyti arba slėpti „Taškai“ ir „Setai“ užrašus virš skaičių. Paduodantis žaidėjas visada paryškinamas jo vardo spalva.",
     instantCorrectionKeys: "Greitos korekcijos klavišai",
     player1Correction: "1 žaidėjo korekcija",
     player2Correction: "2 žaidėjo korekcija",
@@ -255,6 +273,14 @@ const translations = {
       "Patarimas: pridėkite savo unikalų hash į URL (pvz., https://tt.qu.lt/payload.php?hash=JUSU_HASH), kad jūsų įvykiai nesimaišytų su kitų vartotojų. Sugeneruokite ilgą atsitiktinę reikšmę (1–64 simboliai: A–Z, a–z, 0–9, _ arba -), pvz., su `openssl rand -hex 8`, ir naudokite tą patį hash savo mygtukuose/siuntėjuje. Kas žino hash, gali siųsti įvykius į jūsų rezultatų lentą, todėl laikykite jį paslaptyje.",
     done: "Išsaugoti",
     cancel: "Atšaukti",
+    colorsSection: "Spalvos",
+    bgColor: "Fono spalva",
+    textColor: "Teksto spalva",
+    borderColor: "Pagrindinių linijų spalva",
+    serveColor: "Paduodančiojo spalva",
+    resetColors: "Atstatyti spalvas",
+    colorsInfo:
+      "Pasirinkite švieslentės fono, teksto ir pagrindinių linijų spalvas žaidimo režime.",
     recording: "Laukiama...",
     recordKey: "Įrašyti klavišą",
   },

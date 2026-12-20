@@ -2,14 +2,11 @@ import {
   createSignal,
   onCleanup,
   onMount,
-  createEffect,
   type Accessor,
   type Setter,
 } from "solid-js";
 import { GameMode, type GameConfig, type MatchState } from "./common";
 import PlayerScore from "./PlayerScore";
-import { BacklogService } from "./BacklogService";
-import { soundService } from "./SoundService";
 
 // TODO: option to hide ui
 interface PlayingGameProps {
@@ -18,7 +15,10 @@ interface PlayingGameProps {
   config: GameConfig;
   matchState: MatchState;
   setMatchState: Setter<MatchState>;
-  newGame: () => void;
+  onPlayer1Scored: () => void;
+  onPlayer2Scored: () => void;
+  onPlayer1Correction: () => void;
+  onPlayer2Correction: () => void;
   onSwapSides: () => void;
 }
 
@@ -36,12 +36,8 @@ interface SidePlayer {
 }
 
 export default function PlayingGame(props: PlayingGameProps) {
-  const [showAdvancedConfig, setShowAdvancedConfig] = createSignal(false);
   const [player1RedNumber, setPlayer1RedNumber] = createSignal(false);
   const [player2RedNumber, setPlayer2RedNumber] = createSignal(false);
-  
-  // Backlog service setup
-  let backlogService: BacklogService | null = null;
 
   // Calculate who should serve based on configured serverMode
   const calculateCurrentServer = (): 'player1' | 'player2' | undefined => {
@@ -117,166 +113,10 @@ export default function PlayingGame(props: PlayingGameProps) {
     }
   };
 
-  const player1Scored = () => {
-    props.setMatchState((state) => {
-      const nextScore = state.player1.score + 1;
-      
-      // Play score sound with updated scores
-      // When sides are swapped, announce scores in visual order (left player, right player)
-      if (props.matchState.swapped) {
-        soundService.playScoreSound(state.player2.score, nextScore);
-      } else {
-        soundService.playScoreSound(nextScore, state.player2.score);
-      }
-      
-      // If this is the first score and no initial server is set, default to player1
-      const needsInitialServer = !state.initialServer && 
-        state.player1.score === 0 && state.player2.score === 0 && 
-        state.player1.games === 0 && state.player2.games === 0;
-      
-      // check for win (disabled when winningScore === 0 for unlimited free-counting sports)
-      if (
-        props.config.winningScore > 0 &&
-        nextScore >= props.config.winningScore &&
-        (!props.config.winByTwo || nextScore > state.player2.score + 1)
-      ) {
-        // update games
-        let nextGames = state.player1.games + 1;
-        // check for game over or match over
-        if (nextGames > props.config.matchLength / 2) {
-          props.setMode(GameMode.MatchOver);
-        } else {
-          props.setMode(GameMode.GameOver);
-        }
-        // Play win sound for game victory
-        setTimeout(() => soundService.playWinSound('player1'), 100);
-        return {
-          ...state,
-          initialServer: needsInitialServer ? 'player1' : state.initialServer,
-          lastScorer: 'player1',
-          gameLog: [
-            ...state.gameLog,
-            {
-              winner: state.player1,
-              player1Score: nextScore,
-              player2Score: state.player2.score,
-            },
-          ],
-          player1: {
-            ...state.player1,
-            games: nextGames,
-            score: nextScore,
-          },
-        };
-      }
-      return {
-        ...state,
-        initialServer: needsInitialServer ? 'player1' : state.initialServer,
-        lastScorer: 'player1',
-        player1: {
-          ...state.player1,
-          score: nextScore,
-        },
-      };
-    });
-  };
-
-  const player2Scored = () => {
-    props.setMatchState((state) => {
-      const nextScore = state.player2.score + 1;
-      
-      // Play score sound with updated scores
-      // When sides are swapped, announce scores in visual order (left player, right player)
-      if (props.matchState.swapped) {
-        soundService.playScoreSound(nextScore, state.player1.score);
-      } else {
-        soundService.playScoreSound(state.player1.score, nextScore);
-      }
-      
-      // If this is the first score and no initial server is set, default to player1
-      const needsInitialServer = !state.initialServer && 
-        state.player1.score === 0 && state.player2.score === 0 && 
-        state.player1.games === 0 && state.player2.games === 0;
-      
-      // check for win (disabled when winningScore === 0 for unlimited free-counting sports)
-      if (
-        props.config.winningScore > 0 &&
-        nextScore >= props.config.winningScore &&
-        (!props.config.winByTwo || nextScore > state.player1.score + 1)
-      ) {
-        // update games
-        let nextGames = state.player2.games + 1;
-        // check for game over or match over
-        if (nextGames > props.config.matchLength / 2) {
-          props.setMode(GameMode.MatchOver);
-        } else {
-          props.setMode(GameMode.GameOver);
-        }
-        // Play win sound for game victory
-        setTimeout(() => soundService.playWinSound('player2'), 100);
-        return {
-          ...state,
-          initialServer: needsInitialServer ? 'player1' : state.initialServer,
-          lastScorer: 'player2',
-          gameLog: [
-            ...state.gameLog,
-            {
-              winner: state.player2,
-              player1Score: state.player1.score,
-              player2Score: nextScore,
-            },
-          ],
-          player2: {
-            ...state.player2,
-            games: nextGames,
-            score: nextScore,
-          },
-        };
-      }
-      return {
-        ...state,
-        initialServer: needsInitialServer ? 'player1' : state.initialServer,
-        lastScorer: 'player2',
-        player2: {
-          ...state.player2,
-          score: nextScore,
-        },
-      };
-    });
-  };
-
-  const player1Correction = () => {
-    soundService.playCorrectionSound();
-    props.setMatchState((state) => {
-      let nextScore = state.player1.score - 1;
-      if (nextScore < 0) {
-        return state;
-      }
-      return {
-        ...state,
-        player1: {
-          ...state.player1,
-          score: nextScore,
-        },
-      };
-    });
-  };
-  const player2Correction = () => {
-    soundService.playCorrectionSound();
-    props.setMatchState((state) => {
-      let nextScore = state.player2.score - 1;
-      if (nextScore < 0) {
-        return state;
-      }
-      return {
-        ...state,
-        player2: {
-          ...state.player2,
-          score: nextScore,
-        },
-      };
-    });
-  };
+  const player1Scored = () => props.onPlayer1Scored();
+  const player2Scored = () => props.onPlayer2Scored();
+  const player1Correction = () => props.onPlayer1Correction();
+  const player2Correction = () => props.onPlayer2Correction();
   const leftPlayer = (): SidePlayer => {
     const currentServer = calculateCurrentServer();
     const buttonLabel =
@@ -367,103 +207,16 @@ export default function PlayingGame(props: PlayingGameProps) {
       }
     }
   };
-  const backlogButton1Scored = () => {
-    if (!props.config.carryButtons && props.matchState.swapped) {
-      player2Scored();
-    } else {
-      player1Scored();
-    }
-  };
-
-  const backlogButton2Scored = () => {
-    if (!props.config.carryButtons && props.matchState.swapped) {
-      player1Scored();
-    } else {
-      player2Scored();
-    }
-  };
-
-  const backlogButton1Correction = () => {
-    if (!props.config.carryButtons && props.matchState.swapped) {
-      player2Correction();
-    } else {
-      player1Correction();
-    }
-  };
-
-  const backlogButton2Correction = () => {
-    if (!props.config.carryButtons && props.matchState.swapped) {
-      player1Correction();
-    } else {
-      player2Correction();
-    }
-  };
-
   onMount(() => {
     if (globalThis.addEventListener) {
       console.log("added event listener");
       globalThis.addEventListener("keyup", handleKeyUp);
     }
-    
-    // Initialize backlog service if URL is configured
-    if (props.config.backlogUrl) {
-      backlogService = new BacklogService(
-        props.config.backlogUrl,
-        props.setMatchState,
-        props.setMode,
-        backlogButton1Scored,
-        backlogButton2Scored,
-        backlogButton1Correction,
-        backlogButton2Correction,
-        props.newGame,
-        props.config.backlogPollIntervalMs ?? 500
-      );
-      backlogService.start();
-      console.log("Started backlog service for:", props.config.backlogUrl);
-    }
   });
-  
-  // Effect to handle backlog URL and polling interval changes
-  createEffect(() => {
-    const url = props.config.backlogUrl;
-    const pollIntervalMs = props.config.backlogPollIntervalMs ?? 500;
-    
-    if (url && backlogService) {
-      // Update existing service
-      backlogService.updateUrl(url);
-      backlogService.updatePollInterval(pollIntervalMs);
-    } else if (url && !backlogService) {
-      // Create new service
-      backlogService = new BacklogService(
-        url,
-        props.setMatchState,
-        props.setMode,
-        backlogButton1Scored,
-        backlogButton2Scored,
-        backlogButton1Correction,
-        backlogButton2Correction,
-        props.newGame,
-        pollIntervalMs
-      );
-      backlogService.start();
-      console.log("Started backlog service for:", url);
-    } else if (!url && backlogService) {
-      // Stop service if URL is removed
-      backlogService.stop();
-      backlogService = null;
-      console.log("Stopped backlog service");
-    }
-  });
-  
+
   onCleanup(() => {
     if (globalThis.removeEventListener) {
       globalThis.removeEventListener("keyup", handleKeyUp);
-    }
-    
-    // Stop backlog service
-    if (backlogService) {
-      backlogService.stop();
-      backlogService = null;
     }
   });
 
@@ -477,6 +230,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         showBorder={true}
         showGames={showGames()}
         showScoreButtons={props.config.showScoreButtons}
+        showScoreTitles={props.config.showScoreTitles ?? true}
         name={leftPlayer().name}
         reverse={false}
         score={leftPlayer().score}
@@ -491,6 +245,8 @@ export default function PlayingGame(props: PlayingGameProps) {
         isChosenAsInitialServer={leftPlayer().isChosenAsInitialServer}
         onSwapSides={props.onSwapSides}
         buttonLabel={leftPlayer().buttonLabel}
+        borderColor={props.config.borderColor}
+        serveColor={props.config.serveColor}
         testid="left"
       />
       <PlayerScore
@@ -499,6 +255,7 @@ export default function PlayingGame(props: PlayingGameProps) {
         showBorder={false}
         showGames={showGames()}
         showScoreButtons={props.config.showScoreButtons}
+        showScoreTitles={props.config.showScoreTitles ?? true}
         name={rightPlayer().name}
         reverse={true}
         score={rightPlayer().score}
@@ -513,6 +270,8 @@ export default function PlayingGame(props: PlayingGameProps) {
         isChosenAsInitialServer={rightPlayer().isChosenAsInitialServer}
         onSwapSides={props.onSwapSides}
         buttonLabel={rightPlayer().buttonLabel}
+        borderColor={props.config.borderColor}
+        serveColor={props.config.serveColor}
         testid="right"
       />
     </main>
