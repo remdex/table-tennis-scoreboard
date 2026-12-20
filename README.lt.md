@@ -8,6 +8,28 @@
 * Įrašymas per naršyklę vienu paspaudimu (ESP32-C6 N16 / N8, EN / LT) – https://tt.qu.lt/flash/
 
 
+# Kokiems žaidimams galima naudoti?
+
+Nors iš pradžių sukurta **stalo tenisui**, tai universali **dviejų žaidėjų arba dviejų komandų skaitmeninė švieslentė**, tinkanti beveik bet kuriam taškais skaičiuojamam sportui ar žaidimui. Ją galima naudoti tiesiog bet kurioje naršyklėje (telefone, planšetėje/iPad, kompiuteryje ar televizoriuje – liečiant ekraną, pele, klaviatūra ar „Bluetooth“ pulteliu) arba be rankų su belaidžiais **Sonoff SNZB-01P** Zigbee mygtukais (100 % lokaliai su **ESP32-C6** arba internetu per `https://tt.qu.lt/`).
+
+Pasirinkite paruoštą **vieno paspaudimo šabloną** skiltyje **Nustatymai → Sporto šakos šablonas** arba laisvai susikonfigūruokite savo taisykles:
+
+| Sporto šaka / Žaidimas | Paruoštos šablono taisyklės | Kiti tinkantys panašūs žaidimai |
+| --- | --- | --- |
+| **Stalo tenisas** *(numatyta)* | Iki 11 taškų, 2 taškų skirtumas, iki 5 setų, padavimas kas 2 taškus (esant lygiosioms – kas 1), pusių keitimas | Klasikinis 21 taško stalo tenisas (nustatykite Pergalės taškus į `21`) |
+| **Tinklinis** | Iki 25 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas | Paplūdimio tinklinis (iki 21 taško, iki 3 setų), pėdtinklinis (footvolley) |
+| **Badmintonas** | Iki 21 taško, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas | Krosmintonas (speedminton), mėgėjiški tinklo žaidimai |
+| **Piklbolas (Pickleball)** | Iki 11 taškų, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas | Vienetų / dvejetų piklbolas (rally taškų skaičiavimas), kiemo rakečių žaidimai |
+| **Skvošas (Squash)** | Iki 11 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas (PAR-11), be pusių keitimo | Raketbolas (nustatykite Pergalės taškus į `15`), Squash-57 |
+| **Krepšinis / Futbolas** | Be taškų limito (`Pergalės taškai = 0`), vienas žaidimas (be setų stulpelio), padavimo rodymas išjungtas, triženkliai rezultatai (`100+`) automatiškai sumažinami | Salės futbolas (futsal), rankinis, ledo / grindų ritulys, regbis, lėkščiasvydis, stalo futbolas, cornhole, biliardas, stalo ir kortų žaidimai |
+| **Laisvi nustatymai** | Laisvai derinkite **Pergalės taškus** (`0` = be limito), **2 taškų skirtumą**, **Mačo ilgį** (nuo 1 iki bet kokio nelyginio setų skaičiaus), **Padavimo rodymą** (`Kas 2 taškus` / `Paduoda pelnęs tašką` / `Išjungta`), **Pusių keitimą** ir **Mygtukų nešiojimą** | Bet kuris 2 žaidėjų ar 2 komandų taškais skaičiuojamas žaidimas |
+
+**Veikia su visais žaidimais:**
+- **Įvairūs valdymo būdai:** Jutiklinis ekranas / pelė, konfigūruojami klaviatūros ar „Bluetooth“ prezentacijų pultelio klavišai arba belaidžiai Zigbee mygtukai (`Vienas paspaudimas` = +1, `Dvigubas` = −1, `Ilgas palaikymas` = Naujas žaidimas).
+- **Balso pranešimai ir kalbos:** Įgarsintas rezultato skelbimas ir sąsaja **anglų (`EN`)** bei **lietuvių (`LT`)** kalbomis.
+- **Pritaikoma išvaizda:** Keičiami žaidėjų / komandų pavadinimai, spalvos (fonas, tekstas, rėmeliai, padavimo indikatorius), pasirenkami ekrano taškų mygtukai, viso ekrano režimas ir automatinis triženklių rezultatų (`100+`) mastelio pritaikymas.
+
+
 # Paprastas įrašymas per naršyklę (be jokių programų)
 
 Turite naują **ESP32-C6-N16** (16 MB) arba **ESP32-C6-N8** (8 MB) plokštę? Įrašykite programinę įrangą tiesiai per naršyklę per ~30 sekundžių – nereikia nieko siųstis ar diegti:
@@ -95,16 +117,6 @@ Naudokite švieslentę 100 % lokaliai **ESP32-C6-N16** (16 MB atmintis) įrengin
 | **Prisijungta prie Wi-Fi ir laukia** | Išjungta |
 | **Zigbee mygtuko paspaudimas** | Trumpas žalias mirktelėjimas |
 | **Siunčiama išorinio URL užklausa** | Nuolat žalia kol siunčiama (maks. 5 s), tada išjungta |
-
-### Kelių sporto šakų palaikymas (šablonai vienu paspaudimu)
-Numatytoji sporto šaka – **Stalo tenisas**, o **Nustatymai → Sporto šakos šablonas** leidžia vienu paspaudimu pritaikyti švieslentę ir kitiems žaidimams:
-- **Stalo tenisas** *(numatyta)*: iki 11 taškų, 2 taškų skirtumas, iki 5 setų, padavimas kas 2 taškus (esant lygiosioms – kas 1), pusių keitimas.
-- **Tinklinis**: iki 25 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
-- **Badmintonas**: iki 21 taško, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
-- **Piklbolas (Pickleball)**: iki 11 taškų, 2 taškų skirtumas, iki 3 setų, paduoda paskutinį tašką pelnęs žaidėjas, pusių keitimas.
-- **Skvošas (Squash)**: iki 11 taškų, 2 taškų skirtumas, iki 5 setų, paduoda paskutinį tašką pelnęs žaidėjas, be pusių keitimo.
-- **Krepšinis / Futbolas**: be taškų limito (`Pergalės taškai = 0`), vienas žaidimas (be setų stulpelio), padavimo rodymas išjungtas, triženkliai rezultatai (`100+`) automatiškai sumažinami, kad tilptų ekrane.
-- **Laisvi nustatymai**: visus parametrus (**Pergalės taškai**, **2 taškų skirtumas**, **Mačo ilgis**, **Padavimo rodymas**, **Pusių keitimas**, **Mygtukų nešiojimas**) galima laisvai keisti pagal savo taisykles.
 
 ### Daugiakalbiškumas (EN / LT)
 - **Web švieslentės sąsaja:** Perjunkite tarp **anglų (`EN`)** ir **lietuvių (`LT`)** kalbų tiesiai iš meniu apatiniame dešiniajame kampe (`EN | LT`) arba **Nustatymai → Kalba** (išsaugoma `localStorage`).

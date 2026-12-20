@@ -8,6 +8,28 @@
 * 1-Click ESP32-C6 Web Flasher (N16 / N8, EN / LT) - https://tt.qu.lt/flash/
 
 
+# What Games Can It Be Used For?
+
+Although originally built for **Table Tennis**, this is a flexible **2-player / 2-team digital scoreboard** that works for almost any point-based sport or game. You can run it directly in any browser (phone, iPad/tablet, laptop, or TV via touch, mouse, keyboard, or Bluetooth remote) — or hands-free with wireless **Sonoff SNZB-01P** Zigbee buttons (100% offline on an **ESP32-C6**, or over the internet via `https://tt.qu.lt/`).
+
+Pick a built-in **1-click preset** in **Setup → Sport Preset**, or customize any rule yourself:
+
+| Sport / Game | Built-in Preset Rules | Other Similar Games It Fits |
+| --- | --- | --- |
+| **Table Tennis** *(default)* | 11 pts, win by 2, best of 5 sets, serve alternates every 2 pts (every 1 at deuce), switch sides | Ping-pong, classic 21-point table tennis (set Winning Score to `21`) |
+| **Volleyball** | 25 pts, win by 2, best of 5 sets, rally scoring (last scorer serves), switch sides | Beach volleyball (21 pts, best of 3), footvolley, sepak takraw |
+| **Badminton** | 21 pts, win by 2, best of 3 sets, last scorer serves, switch sides | Crossminton / speedminton, casual net games |
+| **Pickleball** | 11 pts, win by 2, best of 3 sets, rally scoring (last scorer serves), switch sides | Singles/doubles rally-scoring pickleball, backyard racket games |
+| **Squash** | 11 pts, win by 2, best of 5 sets, last scorer serves (PAR-11), no side swap | Racquetball (set Winning Score to `15`), Squash-57 |
+| **Basketball / Football** | Unlimited points (`Winning Score = 0`), single game (hides Sets column), server tracking off, auto-scales 3-digit scores (`100+`) | Soccer, futsal, handball, ice/floor hockey, rugby, ultimate frisbee, foosball, cornhole, pool/billiards, board & card games |
+| **Custom Rules** | Mix and match **Winning Score** (`0` = unlimited), **Win by Two**, **Match Length** (1 to any odd number of sets), **Server Tracking** (`Alternate every 2 pts` / `Last scorer serves` / `Off`), **Switch Sides**, and **Carry Buttons** | Any 2-player or 2-team point-based game |
+
+**Works across all games:**
+- **Flexible controls:** Touchscreen / mouse clicks, customizable keyboard or Bluetooth presentation remote keys, or wireless Zigbee buttons (`Single` = +1, `Double` = −1, `Hold` = New Game).
+- **Voice & multilanguage support:** Spoken score announcements and UI in **English (`EN`)** and **Lithuanian (`LT`)**.
+- **Custom look:** Editable player/team names, custom scoreboard colors (background, text, borders, serve indicator), optional on-screen score buttons, fullscreen mode, and automatic scaling for 3-digit scores (`100+`).
+
+
 # 1-Click Flashing (No Software Needed)
 
 Have a brand-new **ESP32-C6-N16** (16 MB) or **ESP32-C6-N8** (8 MB)? Flash it straight from your browser in ~30 seconds — no downloads, no command line, no Python:
@@ -95,16 +117,6 @@ Run the scoreboard 100% locally on an **ESP32-C6-N16** (16 MB flash) with built-
 | **Connected to Wi-Fi & idle** | Off |
 | **Zigbee button click** | Brief Green Blink |
 | **Sending third-party URL request** | Solid Green while in progress (max 5 s), then Off |
-
-### Multi-Sport Support (1-Click Presets & Custom Rules)
-Defaults to **Table Tennis**, with 1-click presets in **Setup → Sport Preset** for other sports:
-- **Table Tennis** *(default)*: 11 pts, win by 2, best of 5, serve alternates every 2 pts (every 1 at deuce), switch sides.
-- **Volleyball**: 25 pts, win by 2, best of 5, last scorer serves (rally scoring), switch sides.
-- **Badminton**: 21 pts, win by 2, best of 3, last scorer serves, switch sides.
-- **Pickleball**: 11 pts, win by 2, best of 3, last scorer serves (rally scoring), switch sides.
-- **Squash**: 11 pts, win by 2, best of 5, last scorer serves (PAR-11), no side swap.
-- **Basketball / Football**: Unlimited points (`Winning Score = 0`), single game (hides Sets column), server tracking off, auto-scales 3-digit scores (`100+`).
-- **Custom**: Mix and match **Winning Score** (`0` = unlimited), **Win by Two**, **Match Length**, **Server Tracking** (`Alternate every 2 pts` / `Last scorer serves` / `Off`), **Switch Sides**, and **Carry Buttons**.
 
 ### Multilanguage Support (EN / LT)
 - **Web Scoreboard UI:** Switch between **English (`EN`)** and **Lithuanian (`LT`)** directly from the bottom-right menu (`EN | LT`) or in **Setup → Language** (saved in `localStorage`).

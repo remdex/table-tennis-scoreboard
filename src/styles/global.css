@@ -14,6 +14,7 @@
   body {
     overscroll-behavior-y: none;
   }
+
   .selectable:focus {
     @apply ring-4 ring-white ring-offset-blue-700 ring-offset-2 outline-none rounded-none;
   }
@@ -58,15 +59,19 @@
     0% {
       transform: scale(1);
     }
+
     25% {
       transform: scale(1.05);
     }
+
     50% {
       transform: scale(1.1);
     }
+
     75% {
       transform: scale(1.05);
     }
+
     100% {
       transform: scale(1);
     }
@@ -247,7 +252,7 @@
 
 /* Tablet & Desktop landscape (height > 540px): use full width & maximize score digits */
 @media (orientation: landscape) and (min-height: 541px) {
-  #main-content > div {
+  #main-content>div {
     max-width: none;
   }
 
